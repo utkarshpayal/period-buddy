@@ -14,7 +14,6 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useAuth } from "../../../components/auth-context";
 import { genZLabel, useGenZLabel, useGenZMode } from "../../../components/genz-mode";
 import { ListGroup, ListRow } from "../../../components/ListGroup";
-import { ColumnLabel } from "../../../components/ColumnLabel";
 import { SkeletonBlock, SkeletonCard } from "../../../components/Skeleton";
 import StatCard from "../../../components/StatCard";
 import { StatStrip } from "../../../components/StatStrip";
@@ -57,7 +56,7 @@ import { Icon } from "../../../components/Icon";
 import Animated from "react-native-reanimated";
 import { listEntering } from "../../../components/motion";
 
-// The Cycle length card is narrower than Your cycles, so both peek in.
+// The Cycle length card is narrower than Cycle health, so both peek in.
 const TREND_CARD_WIDTH = 200;
 
 // "Tuesday, 21 October" — the header's quiet eyebrow above the greeting.
@@ -631,11 +630,12 @@ export default function Home() {
             </>
           ) : (
           <>
-          {/* Your cycles: real facts from the backend, never a score. */}
+          {/* Cycle health: only how her cycles are doing (usual length,
+              regular or not), from the backend, never a score or log counts. */}
           <View style={{ width: insightCardWidth, backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 18, gap: 16, ...getShadow(colors, isDark) }}>
             <View style={{ gap: 4 }}>
               <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.primaryDark, letterSpacing: 1.1, fontFamily: fonts.body, textTransform: "uppercase" }}>
-                Your cycles
+                Cycle health
               </Text>
               <View className="flex-row items-center flex-wrap" style={{ gap: 8 }}>
                 <Text style={{ fontSize: summary.value ? 26 : 17, lineHeight: summary.value ? 32 : 24, fontWeight: "800", letterSpacing: summary.value ? -0.8 : -0.2, fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.heading }}>
@@ -652,28 +652,6 @@ export default function Home() {
               <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}>
                 {summary.line}
               </Text>
-            </View>
-
-            <View style={{ height: 1, backgroundColor: colors.track }} />
-
-            <View className="flex-row items-center">
-              {[
-                // Short labels that fit one line in a third of the card.
-                { value: loggedDays, label: "Days logged" },
-                { value: periodLength || 5, label: "Period days" },
-                { value: predictions?.cyclesAnalyzed ?? recentLengths.length, label: "Cycles logged" },
-              ].map((stat, i) => (
-                <View
-                  key={i}
-                  className="flex-1 items-center"
-                  style={{ gap: 2, borderLeftWidth: i === 0 ? 0 : 1, borderColor: colors.track }}
-                >
-                  <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.heading }}>
-                    {stat.value}
-                  </Text>
-                  <ColumnLabel style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{stat.label}</ColumnLabel>
-                </View>
-              ))}
             </View>
           </View>
 
