@@ -52,9 +52,12 @@ export function SupportTicketSheet({
   visible,
   onClose,
   onOpenTickets,
+  initialCategory = null,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** Preselected category (Profile → Send feedback opens on "App feedback"). */
+  initialCategory?: SupportCategoryId | null;
   /** "My tickets": the sheet closes first, then this runs. */
   onOpenTickets: () => void;
 }) {
@@ -71,12 +74,12 @@ export function SupportTicketSheet({
   // Fresh form every time the sheet opens.
   useEffect(() => {
     if (!visible) return;
-    setCategory(null);
+    setCategory(initialCategory);
     setSubject("");
     setMessage("");
     setAttachInfo(true);
     setCreatedNumber(null);
-  }, [visible]);
+  }, [visible, initialCategory]);
 
   const problem = validateTicketForm({ category, subject, message });
 

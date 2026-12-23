@@ -41,7 +41,13 @@ export default function Tracker() {
   });
   // Home's "Symptoms"/"Mood" quick actions deep-link here with ?log=today to
   // auto-open today's day-log modal (that's where symptoms & mood are logged).
-  const { log: logParam, focus: focusParam } = useLocalSearchParams<{ log?: string; focus?: string }>();
+  const { log: logParam, focus: focusParam, settings: settingsParam, openedAt } = useLocalSearchParams<{
+    log?: string;
+    focus?: string;
+    /** "1" opens Cycle settings (Profile → Cycle & pregnancy settings). */
+    settings?: string;
+    openedAt?: string;
+  }>();
   const focusSection = isLogFocus(focusParam) ? focusParam : undefined;
 
   const data = useTrackerData();
@@ -57,6 +63,9 @@ export default function Tracker() {
   const [selectedMonthIndex, setSelectedMonthIndex] = useState(() => today.getMonth());
   const [searchVisible, setSearchVisible] = useState(false);
   const [settingsVisible, setSettingsVisible] = useState(false);
+  useEffect(() => {
+    if (settingsParam === "1") setSettingsVisible(true);
+  }, [settingsParam, openedAt]);
   const [refreshing, setRefreshing] = useState(false);
 
   // The pager can cross into another year; its logs load on the way.

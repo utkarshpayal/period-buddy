@@ -1,7 +1,6 @@
 import { Tabs, useRouter } from "expo-router";
-import React, { useCallback, useRef, useState, useEffect } from "react";
+import React, { useRef, useEffect } from "react";
 import { StyleSheet, TouchableOpacity } from "react-native";
-import { requestRecordingPermissionsAsync } from "expo-audio";
 import { useTheme } from "../../../components/theme";
 import { genZLabel, useGenZMode } from "../../../components/genz-mode";
 import { CenterAvatarTabIcon, TabBarItem } from "../../../components/TabBarItem";
@@ -10,8 +9,6 @@ import { useAuth } from "../../../components/auth-context";
 import { OnboardingFlow, type OnboardingValues } from "../../../components/onboarding/OnboardingFlow";
 import { submitCycleSettings, submitOnboarding, type AuthUser } from "../../../lib/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { showPermissionModal } from "../../../lib/modal-host";
-import { useRealtimeSocket, type RealtimeMessage } from "../../../hooks/useRealtimeSocket";
 import { authApi } from "../../../lib/api";
 
 
@@ -40,14 +37,17 @@ const DASHBOARD_TABS: DashboardTab[] = [
   },
   {
     name: "ai-chat",
-    label: "AI Chat",
+    label: "Nura AI",
     center: true,
   },
+  // Care replaced Community here: with few people posting, a feed tab looks
+  // empty, while doctors and reports are what people come back for.
+  // Community is still a screen (deep links, Explore → Community).
   {
-    name: "community",
-    label: "Community",
-    iconFocused: "people",
-    iconUnfocused: "people-outline",
+    name: "care",
+    label: "Care",
+    iconFocused: "medkit",
+    iconUnfocused: "medkit-outline",
   },
   {
     name: "profile",
@@ -71,7 +71,6 @@ export default function DashboardLayout() {
   const { token, user, signIn, updateUser } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [unreadCommunity, setUnreadCommunity] = useState(false);
 
   // Auth guard: if there's no session (never logged in, logged out, or the
   // session was cleared after a 401 from an expired/invalid token) bounce
@@ -83,22 +82,6 @@ export default function DashboardLayout() {
       router.replace("/(app)/(partner-view)/overview");
     }
   }, [token, user?.partnerRole, router]);
-
-  const userId = user?._id;
-  useRealtimeSocket({
-    enabled: Boolean(token && userId),
-    onMessage: useCallback(
-      (data: RealtimeMessage) => {
-        if (data.type === "community_notification" && data.senderId !== userId) {
-          setUnreadCommunity(true);
-        }
-      },
-      [userId],
-    ),
-    // Personal room for comment/like notifications on our posts, plus the
-    // general community room for new-post notifications.
-    rooms: token && userId ? [`user_${userId}`, "community"] : [],
-  });
 
   // The local flag can be stale: setup may have been finished on another
   // device, or the app closed after the answers saved but before the finish
@@ -217,42 +200,13 @@ export default function DashboardLayout() {
           name={tab.name}
           listeners={{
             tabPress: (e) => {
-              if (tab.name === "community") {
-                setUnreadCommunity(false);
-              }
               if (tab.name === "ai-chat") {
-                // Voice chat needs the mic before it's useful, and Android can
-                // crash natively if recording is touched without it granted —
-                // gate navigation on the permission instead of letting the
-                // screen open and fail silently. There's no OS-level
-                // "speaker" permission to request; playback just works.
+                // The Nura AI home (chats, topics, type or tap the mic).
+                // Pushed rather than switching to the tab, which only
+                // redirects: a redirect mid tab-press corrupts the stack on
+                // Android.
                 e.preventDefault();
-                requestRecordingPermissionsAsync()
-                  .then(({ granted }) => {
-                    if (granted) {
-                      // Go straight to the voice screen rather than pushing the
-                      // ai-chat tab (which only <Redirect>s here) — redirecting
-                      // mid-render from a prevented tab press corrupts the nav
-                      // stack on Android and can pop the whole app.
-                      router.push({
-                        pathname: "/(app)/qa",
-                        params: { voiceMode: "1" },
-                      });
-                    } else {
-                      showPermissionModal({
-                        title: "Microphone access needed",
-                        message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                        icon: "mic-outline",
-                      });
-                    }
-                  })
-                  .catch(() => {
-                    showPermissionModal({
-                      title: "Microphone access needed",
-                      message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                      icon: "mic-outline",
-                    });
-                  });
+                router.push("/(app)/qa-history");
               }
             },
           }}
@@ -278,12 +232,13 @@ export default function DashboardLayout() {
                   iconFocused={tab.iconFocused as string}
                   iconUnfocused={tab.iconUnfocused as string}
                   label={genZLabel(tab.label, genZModeEnabled)}
-                  showBadge={tab.name === "community" && unreadCommunity}
                 />
               ),
           }}
         />
       ))}
+      {/* Still a route (deep links, Explore), just not a tab. */}
+      <Tabs.Screen name="community" options={{ href: null }} />
     </Tabs>
   );
 }

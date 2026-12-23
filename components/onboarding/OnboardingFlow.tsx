@@ -36,6 +36,7 @@ import { Chip, MonthCalendar, NumberStepper, OptionCard, PrimaryButton, Progress
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
 import { Icon } from "../Icon";
 import { motion } from "../motion";
+import { router } from "expo-router";
 
 export type OnboardingValues = {
   cycleLength: number;
@@ -63,7 +64,6 @@ type StepId = (typeof STEPS)[number] | "ready";
 
 // The onboarding bonus the backend grants on first completion
 // (PROFILE_COMPLETE_BONUS in authController.js).
-const WELCOME_POINTS = 20;
 
 export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: OnboardingFlowProps) {
   const { colors, fonts, isDark } = useTheme();
@@ -170,7 +170,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
     else submit();
   }
 
-  async function finish() {
+  async function finish(thenImport = false) {
     setIsFinishing(true);
     setErrorMessage("");
     try {
@@ -178,6 +178,8 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
       // token itself is uploaded by auth-context once setup is complete.
       await requestNotificationPermissionAsync().catch(() => null);
       await onFinish();
+      // Switched from Clue or Flo: their history makes predictions right from day one.
+      if (thenImport) setTimeout(() => router.push("/(app)/import-data"), 0);
     } catch {
       setErrorMessage("We couldn't open the app just now. Please try again.");
     } finally {
@@ -389,7 +391,10 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
           ) : null}
 
           {stepId === "ready" ? (
-            <PrimaryButton label="Start tracking" loading={isFinishing} onPress={finish} />
+            <>
+              <PrimaryButton label="Start tracking" loading={isFinishing} onPress={() => finish()} />
+              <TextButton label="Used Clue or Flo? Bring your history" onPress={() => finish(true)} />
+            </>
           ) : (
             <PrimaryButton
               label={stepId === "birthday" ? (errorMessage ? "Try again" : "Finish") : "Continue"}
@@ -540,12 +545,6 @@ function ReadyStep({ name, lastPeriodStartDate, cycleLength, periodLength, isEst
           </View>
         </View>
 
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 4 }}>
-          <Icon set="ion" name="star" size={13} color={colors.gold} />
-          <Text style={{ color: colors.mutedText, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>
-            +{WELCOME_POINTS} care points for finishing setup
-          </Text>
-        </View>
       </Animated.View>
     </View>
   );

@@ -5,7 +5,7 @@ import { SUPPORT_CATEGORIES, STATUS_LABELS, STATUS_TONES, ticketTimeLabel, valid
 test("categories match the backend ids", () => {
   assert.deepEqual(
     SUPPORT_CATEGORIES.map((c) => c.id),
-    ["account", "period_tracking", "payments", "consultation", "bug", "other"],
+    ["account", "period_tracking", "payments", "consultation", "bug", "feedback", "other"],
   );
 });
 

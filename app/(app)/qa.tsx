@@ -26,7 +26,11 @@ import { useQaConversation, type ChatMessage, type QaVoiceBridge } from "../../h
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useVoiceChat } from "../../hooks/useVoiceChat";
 import { getChatTopic, isTopicLocked } from "../../lib/chatTopics";
-import { DEFAULT_SUGGESTED_QUESTIONS } from "../../lib/qaFallback";
+import { DEFAULT_SUGGESTED_QUESTIONS, URGENT_SAFETY_SOURCE } from "../../lib/qaFallback";
+import { isFeatureVisible } from "../../lib/appConfig";
+import { guardRoute } from "../../lib/launchGuard";
+import { useAppConfig } from "../../components/app-config";
+import { useViewer } from "../../hooks/useViewer";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Icon } from "../../components/Icon";
@@ -106,6 +110,12 @@ export default function QA() {
   }, [questionParam, sendQuestion, sessionIdParam]);
 
   const openPrivacy = useCallback(() => router.push("/(app)/privacy"), [router]);
+  const { config: appConfig } = useAppConfig();
+  const viewer = useViewer();
+  const consultOpen = isFeatureVisible(appConfig, "consultation", viewer);
+  const openConsult = useCallback(() => {
+    if (!guardRoute("/(app)/consultation")) router.push("/(app)/consultation");
+  }, [router]);
   const toggleTopic = useCallback(
     (topicId: NonNullable<typeof activeTopicId>) => setActiveTopicId((prev) => (prev === topicId ? null : topicId)),
     [setActiveTopicId],
@@ -143,6 +153,13 @@ export default function QA() {
   const canSend = Boolean(typedQuestion.trim()) && !isCompanionTyping && !isLoadingSession;
   const { mic } = voice;
 
+  // The newest real answer (not the greeting, an urgent reply, an offline
+  // answer or a settings prompt) gets a next step to a gynaecologist.
+  const consultAnswerId =
+    consultOpen
+      ? thread.find((m) => m.sender === "companion" && !m.id.startsWith("init_") && !m.action && m.source !== URGENT_SAFETY_SOURCE)?.id
+      : undefined;
+
   const renderMessage = ({ item, index }: { item: ChatMessage; index: number }) => (
     <QaMessageBubble
       message={item}
@@ -153,6 +170,7 @@ export default function QA() {
       onListen={voice.toggleListen}
       onRetry={retry}
       onOpenPrivacy={openPrivacy}
+      onConsult={item.id === consultAnswerId ? openConsult : undefined}
     />
   );
 

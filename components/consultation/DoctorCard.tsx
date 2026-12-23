@@ -77,8 +77,17 @@ export const DoctorCard = memo(function DoctorCard({
             {name}
           </Text>
           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}>
-            {doctor.specialty}
+            {/* Qualifications up front: people won't pay without knowing who they'll see. */}
+            {[doctor.specialty, doctor.education?.filter(Boolean).slice(0, 2).join(", ")].filter(Boolean).join(" · ")}
           </Text>
+          {doctor.licenses?.length ? (
+            <View className="flex-row items-center" style={{ gap: 5, marginTop: 4 }}>
+              <Icon set="ion" name="shield-checkmark-outline" size={13} color={colors.success} />
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
+                Reg. {doctor.licenses[0]}
+              </Text>
+            </View>
+          ) : null}
           {/* Rating (or New) and experience as small pills, then languages. */}
           <View className="flex-row flex-wrap items-center" style={{ gap: 6, marginTop: 6 }}>
             {doctor.ratingCount ? (

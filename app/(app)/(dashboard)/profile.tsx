@@ -41,6 +41,9 @@ import { ColumnLabel } from "../../../components/ColumnLabel";
 import { SupportTicketSheet } from "../../../components/SupportTicketSheet";
 import { Icon } from "../../../components/Icon";
 import { Button } from "../../../components/Button";
+import * as WebBrowser from "expo-web-browser";
+import { useSubscriptionAccess } from "../../../hooks/useSubscriptionAccess";
+import { formatShortDate } from "../../../lib/format";
 
 // Rotated across earned badge cards, like the hub tiles' per-feature colours.
 const BADGE_TINTS = ["primary", "secondary", "accent", "warning", "sky", "success"] as const;
@@ -50,7 +53,9 @@ export default function Profile() {
   const { signOut, user, updateUser } = useAuth();
   const [dashboard, setDashboard] = useState<DashboardSummary | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const { streakCount, walletBalance } = useUserStats();
+  const { streakCount } = useUserStats();
+  const { summary: subscription, subscriptionEnabled } = useSubscriptionAccess();
+  const premium = subscription?.premium?.active ? subscription.premium : null;
   const { config: appConfig } = useAppConfig();
   const viewer = useViewer();
   const sections = shownSections(appConfig, "profile", viewer);
@@ -79,6 +84,12 @@ export default function Profile() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [achievementsModalVisible]);
   const [supportModalVisible, setSupportModalVisible] = useState(false);
+  // Same sheet, opened on "App feedback" by Send feedback.
+  const [supportCategory, setSupportCategory] = useState<"feedback" | null>(null);
+  const openSupport = (category: "feedback" | null) => {
+    setSupportCategory(category);
+    setSupportModalVisible(true);
+  };
   const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   // Profile is a tab and stays mounted: close the Preferences dropdown when
@@ -244,16 +255,26 @@ export default function Profile() {
   }
 
   type RowIcon = React.ComponentProps<typeof Ionicons>["name"];
-  const accountRows: { icon: RowIcon; label: string; tint: string; color: string; onPress: () => void }[] = [
+  type Row = { icon: RowIcon; label: string; tint: string; color: string; onPress: () => void; detail?: string };
+  // Your health: things about your body and data. (Government schemes moved
+  // to Wellness & Support; Achievements live in Explore → Streaks & Badges.)
+  const healthRows: Row[] = [
+    {
+      icon: "options-outline",
+      label: "Cycle & pregnancy settings",
+      tint: softTints.pink,
+      color: colors.primary,
+      onPress: () => router.navigate({ pathname: "/(app)/(dashboard)/tracker", params: { settings: "1", openedAt: String(Date.now()) } }),
+    },
+    { icon: "cloud-upload-outline", label: "Import from Clue or Flo", tint: softTints.blue, color: colors.info, onPress: () => router.push("/import-data") },
     { icon: "trophy-outline", label: "Achievements", tint: softTints.amber, color: colors.warning, onPress: () => setAchievementsModalVisible(true) },
-    { icon: "star-outline", label: "My subscription", tint: softTints.gold, color: colors.gold, onPress: () => router.push("/subscription") },
-    { icon: "ribbon-outline", label: "Government schemes & benefits", tint: softTints.pink, color: colors.primary, onPress: () => router.push("/government-schemes") },
   ];
-  const privacyRows: typeof accountRows = [
+  const privacyRows: Row[] = [
     { icon: "finger-print-outline", label: "App lock", tint: softTints.lavender, color: colors.secondary, onPress: () => router.push("/app-lock") },
     { icon: "shield-checkmark-outline", label: "Data privacy & security", tint: softTints.mint, color: colors.accent, onPress: () => router.push("/privacy") },
-    { icon: "cloud-upload-outline", label: "Import from Clue or Flo", tint: softTints.pink, color: colors.primary, onPress: () => router.push("/import-data") },
-    { icon: "help-circle-outline", label: "Help & support", tint: softTints.blue, color: colors.info, onPress: () => setSupportModalVisible(true) },
+    { icon: "help-circle-outline", label: "Help & support", tint: softTints.blue, color: colors.info, onPress: () => openSupport(null) },
+    { icon: "star-outline", label: "Send feedback", tint: softTints.gold, color: colors.gold, onPress: () => openSupport("feedback") },
+    { icon: "document-text-outline", label: "Terms & privacy policy", tint: softTints.lavender, color: colors.secondary, onPress: () => void WebBrowser.openBrowserAsync("https://thenura.care/privacy") },
   ];
   const settingsOpen = activeMenuId === "settings";
   const preferenceRows: { label: string; hint: string; value: boolean; disabled?: boolean; onChange: (v: boolean) => void }[] = [
@@ -271,15 +292,22 @@ export default function Profile() {
   // No overflow clipping: the rows have no fill of their own, and clipping would cut the card's shadow.
   const card = { marginHorizontal: 24, backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous" as const, paddingVertical: 4, ...getShadow(colors, isDark) };
   const divider = <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginLeft: 16 + 36 + 14 }} />;
-  const menuRow = (row: (typeof accountRows)[number], last: boolean, right?: React.ReactNode) => (
+  const menuRow = (row: Row, last: boolean, right?: React.ReactNode) => (
     <View key={row.label}>
       <TouchableOpacity activeOpacity={0.6} onPress={row.onPress} accessibilityRole="button" className="flex-row items-center" style={{ paddingHorizontal: 16, paddingVertical: 12 }}>
         <View className="items-center justify-center" style={{ width: 36, height: 36, borderRadius: 12, borderCurve: "continuous", backgroundColor: row.tint, marginRight: 14 }}>
           <Icon set="ion" name={row.icon} size={18} color={row.color} />
         </View>
-        <Text numberOfLines={1} className="flex-1" style={{ color: colors.foreground, fontSize: 15, fontWeight: "600", fontFamily: fonts.body, marginRight: 8 }}>
-          {row.label}
-        </Text>
+        <View className="flex-1" style={{ marginRight: 8 }}>
+          <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 15, fontWeight: "600", fontFamily: fonts.body }}>
+            {row.label}
+          </Text>
+          {row.detail ? (
+            <Text numberOfLines={1} style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body, marginTop: 1 }}>
+              {row.detail}
+            </Text>
+          ) : null}
+        </View>
         {right ?? <Icon set="feather" name="chevron-right" size={18} color={colors.mutedText} />}
       </TouchableOpacity>
       {!last ? divider : null}
@@ -357,8 +385,8 @@ export default function Profile() {
     stats: (
       <View className="flex-row" style={{ marginHorizontal: 24, marginTop: 20, gap: 10 }}>
         {[
+          // No "Care points": there's nothing to spend them on yet.
           { label: "Days tracked", value: dashboard?.trackedDays ?? 0, icon: "calendar-outline" as const, color: colors.primary },
-          { label: "Care points", value: walletBalance, icon: "trophy-outline" as const, color: colors.success },
           { label: "Day streak", value: streakCount, icon: "flame" as const, color: colors.warning },
         ].map((m) => (
           <View
@@ -390,13 +418,34 @@ export default function Profile() {
     ),
     account: (
       <>
-        {sectionLabel(sectionText(sections, "account", "Your account"))}
-        <View style={card}>{accountRows.map((row, i) => menuRow(row, i === accountRows.length - 1))}</View>
+        {/* Plan status first: what you have and until when (Premium is
+            prepaid, so the end date matters). Hidden while subscriptions are off. */}
+        {subscriptionEnabled ? (
+          <View style={{ ...card, marginTop: 24 }}>
+            {menuRow(
+              {
+                icon: "star",
+                label: premium ? "Nura Premium" : "Free plan",
+                detail: premium
+                  ? premium.until
+                    ? `Until ${formatShortDate(premium.until)} · doesn't renew by itself`
+                    : "Active"
+                  : "See what Premium adds",
+                tint: softTints.gold,
+                color: colors.gold,
+                onPress: () => router.push("/subscription"),
+              },
+              true,
+            )}
+          </View>
+        ) : null}
+        {sectionLabel(sectionText(sections, "account", "Your health"))}
+        <View style={card}>{healthRows.map((row, i) => menuRow(row, i === healthRows.length - 1))}</View>
       </>
     ),
     preferences: (
       <>
-        {sectionLabel(sectionText(sections, "preferences", "Preferences"))}
+        {sectionLabel(sectionText(sections, "preferences", "App"))}
         <View style={card}>
           {menuRow(
             {
@@ -566,6 +615,7 @@ export default function Profile() {
       {/* Help & support: raises a ticket (components/SupportTicketSheet.tsx) */}
       <SupportTicketSheet
         visible={supportModalVisible}
+        initialCategory={supportCategory}
         onClose={() => setSupportModalVisible(false)}
         onOpenTickets={() => router.push("/support-tickets")}
       />

@@ -47,7 +47,6 @@ type Choice = { key: string; label: string; icon: string };
  */
 export const STAT_OPTIONS: Choice[] = [
   { key: "streak", label: "Logging streak", icon: "water" },
-  { key: "points", label: "Wallet points", icon: "trophy-outline" },
   { key: "cycleDay", label: "Cycle day", icon: "sync-outline" },
   { key: "nextPeriod", label: "To period", icon: "calendar-outline" },
   { key: "trackedDays", label: "Days tracked", icon: "checkmark-done-outline" },
@@ -67,7 +66,7 @@ export const HUB_OPTIONS: Choice[] = [
 export const BLOCK_SETTINGS: Partial<
   Record<HomeSectionKey, { title?: { fallback: string | null }; items?: { label: string; options: Choice[]; defaults: string[]; min: number; max: number } }>
 > = {
-  statPills: { items: { label: "Stats", options: STAT_OPTIONS, defaults: ["streak", "points"], min: 1, max: 3 } },
+  statPills: { items: { label: "Stats", options: STAT_OPTIONS, defaults: ["streak", "trackedDays"], min: 1, max: 3 } },
   quickActions: {
     title: { fallback: null },
     items: { label: "Buttons", options: LOG_FOCUS.map((f) => ({ ...f })), defaults: ["flow", "symptoms", "mood"], min: 1, max: 4 },
@@ -87,10 +86,9 @@ export const BLOCK_SETTINGS: Partial<
  * The full default Home is the screen's Reset, not a template.
  *
  * Every template keeps the same top, in the default Home's order, so Home
- * always opens the same way: stats → this week → cycle card → quick log
- * ("where am I today, log it"). What makes each one different comes after.
- * `order` lists all seven blocks, hidden ones in their default place, so the
- * CMS promo slots (after the week strip, after quick log) stay where they are.
+ * always opens the same way: cycle card → this week → quick log ("where am
+ * I today, log it"). What makes each one different comes after. `order`
+ * lists all eight blocks, so the CMS promo slots stay where they are.
  */
 export type HomePreset = {
   key: string;
@@ -112,8 +110,8 @@ export const HOME_PRESETS: HomePreset[] = [
     label: "On the go",
     forWho: "Busy days. Log in seconds and know what's next.",
     icon: "flash-outline",
-    order: ["statPills", "weekStrip", "phaseHero", "quickActions", "shortcuts", "insights", "moreForYou"],
-    hidden: ["insights", "moreForYou"],
+    order: ["phaseHero", "weekStrip", "quickActions", "statPills", "shortcuts", "careCta", "insights", "moreForYou"],
+    hidden: ["careCta", "insights", "moreForYou"],
     items: { quickActions: ["flow", "symptoms", "mood", "medications"], statPills: ["nextPeriod", "cycleDay"] },
     titles: { shortcuts: "Handy" },
     shortcuts: ["predictions", "nuraAi", "checkinCall", "consultation"],
@@ -124,14 +122,14 @@ export const HOME_PRESETS: HomePreset[] = [
     label: "Health focus",
     forWho: "Managing PCOS, irregular cycles or planning a baby.",
     icon: "medkit-outline",
-    order: ["statPills", "weekStrip", "phaseHero", "quickActions", "insights", "shortcuts", "moreForYou"],
+    order: ["phaseHero", "weekStrip", "quickActions", "careCta", "insights", "shortcuts", "statPills", "moreForYou"],
     hidden: [],
     items: {
       quickActions: ["symptoms", "flow", "medications", "sleep"],
       statPills: ["cycleDay", "nextPeriod", "trackedDays"],
       moreForYou: ["care", "wellness"],
     },
-    titles: { insights: "My cycle health", shortcuts: "My care" },
+    titles: { insights: "My cycles", shortcuts: "My care" },
     shortcuts: ["consultation", "symptomChecker", "symptomTrends", "graphsReports", "documents", "nuraAi"],
     shortcutStyles: {
       consultation: { look: "card" },
@@ -148,9 +146,9 @@ export const HOME_PRESETS: HomePreset[] = [
     label: "Fun & social",
     forWho: "Streaks, badges and your besties.",
     icon: "people-outline",
-    order: ["statPills", "weekStrip", "phaseHero", "quickActions", "shortcuts", "moreForYou", "insights"],
-    hidden: ["insights"],
-    items: { statPills: ["streak", "points", "forest"], quickActions: ["flow", "mood", "symptoms"], moreForYou: ["explore", "wellness"] },
+    order: ["phaseHero", "weekStrip", "quickActions", "statPills", "shortcuts", "moreForYou", "insights", "careCta"],
+    hidden: ["insights", "careCta"],
+    items: { statPills: ["streak", "trackedDays", "forest"], quickActions: ["flow", "mood", "symptoms"], moreForYou: ["explore", "wellness"] },
     titles: { shortcuts: "Your squad & streaks" },
     shortcuts: ["circles", "badges", "wrapped", "cycleEra", "forest", "buddyNomination", "partnerSync", "videos"],
     shortcutStyles: {
@@ -166,7 +164,7 @@ export const HOME_PRESETS: HomePreset[] = [
     label: "Learning my body",
     forWho: "New to periods or tracking. Simple answers, no charts.",
     icon: "school-outline",
-    order: ["statPills", "weekStrip", "phaseHero", "quickActions", "shortcuts", "moreForYou", "insights"],
+    order: ["phaseHero", "weekStrip", "quickActions", "shortcuts", "moreForYou", "careCta", "insights", "statPills"],
     hidden: ["statPills", "insights"],
     items: { quickActions: ["flow", "mood", "symptoms"], moreForYou: ["wellness", "explore"] },
     titles: { shortcuts: "Learn & ask" },
@@ -195,20 +193,23 @@ export type HomeLayout = {
   blocks: Partial<Record<HomeSectionKey, BlockOptions>>;
 };
 
-export const DEFAULT_HOME_LAYOUT: HomeLayout = { order: [], hidden: [], shortcuts: null, shortcutStyles: {}, blocks: {} };
+// Stats start hidden: they repeat the cycle card. "Default" = nothing the
+// person chose, so Reset brings this back too.
+export const DEFAULT_HOME_LAYOUT: HomeLayout = { order: [], hidden: ["statPills"], shortcuts: null, shortcutStyles: {}, blocks: {} };
 export const MAX_SHORTCUTS = 12;
 
 export type CustomizableBlock = { key: HomeSectionKey; label: string; description: string; icon: string };
 
 /** The Home blocks a person may hide or move (not the promo slots). */
 export const CUSTOMIZABLE_BLOCKS: CustomizableBlock[] = [
-  { key: "statPills", label: "Stats", description: "Streak, points, cycle day and more", icon: "flame-outline" },
-  { key: "weekStrip", label: "This week", description: "Seven-day strip with your cycle days", icon: "calendar-outline" },
   { key: "phaseHero", label: "Cycle phase card", description: "Today's phase and next period", icon: "water-outline" },
+  { key: "weekStrip", label: "This week", description: "Seven-day strip with your cycle days", icon: "calendar-outline" },
   { key: "quickActions", label: "Quick log", description: "Buttons that open today's log", icon: "add-circle-outline" },
-  { key: "insights", label: "Insights", description: "Cycle health and length trend", icon: "analytics-outline" },
+  { key: "careCta", label: "Talk to a gynaecologist", description: "A quick way to book a private consult", icon: "medkit-outline" },
+  { key: "insights", label: "Insights", description: "Your cycles and their length", icon: "analytics-outline" },
   { key: "moreForYou", label: "More for you", description: "Care, Wellness and Explore", icon: "grid-outline" },
   { key: "shortcuts", label: "Shortcuts", description: "Features you pick", icon: "apps-outline" },
+  { key: "statPills", label: "Stats", description: "Streak, days tracked, cycle day and more", icon: "flame-outline" },
 ];
 const CUSTOMIZABLE = new Set<string>(CUSTOMIZABLE_BLOCKS.map((b) => b.key));
 export const isCustomizable = (key: string): key is HomeSectionKey => CUSTOMIZABLE.has(key);
@@ -288,7 +289,7 @@ export function parseHomeLayout(raw: unknown): HomeLayout {
 
 export const isDefaultLayout = (l: HomeLayout) =>
   l.order.length === 0 &&
-  l.hidden.length === 0 &&
+  [...l.hidden].sort().join() === [...DEFAULT_HOME_LAYOUT.hidden].sort().join() &&
   l.shortcuts === null &&
   Object.keys(l.shortcutStyles).length === 0 &&
   Object.keys(l.blocks).length === 0;

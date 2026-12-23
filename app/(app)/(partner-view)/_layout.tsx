@@ -114,7 +114,7 @@ export default function PartnerViewLayout() {
                       } else {
                         showPermissionModal({
                           title: "Microphone access needed",
-                          message: "Enable microphone access in Settings to use voice chat with Buddy.",
+                          message: "Enable microphone access in Settings to use voice chat with Nura.",
                           icon: "mic-outline",
                         });
                       }
@@ -122,7 +122,7 @@ export default function PartnerViewLayout() {
                     .catch(() => {
                       showPermissionModal({
                         title: "Microphone access needed",
-                        message: "Enable microphone access in Settings to use voice chat with Buddy.",
+                        message: "Enable microphone access in Settings to use voice chat with Nura.",
                         icon: "mic-outline",
                       });
                     });

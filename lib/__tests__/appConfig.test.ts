@@ -33,12 +33,12 @@ test("garbage in, defaults out", () => {
 test("defaults reproduce the original hubs", () => {
   const c = parseAppConfig({});
   assert.deepEqual(featuresFor(c, "wellness_hub").map((f) => f.key), [
-    "nuraAi", "healthConcerns", "hygiene", "sexualWellbeing", "checkinCall",
+    "nuraAi", "healthConcerns", "hygiene", "sexualWellbeing", "schemes", "checkinCall",
   ]);
   const blocks = groupTiles(featuresFor(c, "wellness_hub"));
-  // two large rows, then one grid of three small tiles
+  // two large rows, then one grid of four small tiles
   assert.equal(blocks.length, 3);
-  assert.ok(Array.isArray(blocks[2]) && blocks[2].length === 3);
+  assert.ok(Array.isArray(blocks[2]) && blocks[2].length === 4);
 });
 
 test("CMS overrides apply; unknown keys and bad values are ignored", () => {
@@ -199,8 +199,10 @@ test("link tiles join a hub in CMS order, and features can move to Home/Profile"
   assert.equal(explore.some((t) => t.key === "link:bad"), false);
   assert.equal(explore.some((t) => t.key === "blogs"), false);
   assert.deepEqual(hubTilesFor(c, "profile", viewer()).map((t) => t.key), ["blogs"]);
-  // Home only carries the Gen Z pack by default.
-  assert.deepEqual(hubTilesFor(c, "home", viewer()).map((t) => t.key), ["wrapped", "cycleEra", "badges", "circles"]);
+  // Home carries nothing by default: Home stays about the cycle; the Gen Z
+  // pack lives in Explore's "Just for fun".
+  assert.deepEqual(hubTilesFor(c, "home", viewer()).map((t) => t.key), []);
+  assert.ok(["wrapped", "cycleEra", "badges", "circles", "community"].every((k) => hubTilesFor(c, "explore_hub", viewer()).some((t) => t.key === k)));
 });
 
 test("isAppLink", () => {
