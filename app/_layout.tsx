@@ -36,6 +36,27 @@ import { ScreenPrivacySync } from "../lib/screenPrivacy";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { Image as ExpoImage } from "expo-image";
 import { stackScreenOptions } from "../components/motion";
+import { captureGoogleRedirect } from "../lib/googleWebAuth";
+import { captureWebPushTap, subscribeWebPushEvents, takeWebPushTap } from "../lib/webPush";
+
+// Web: read Google's sign-in answer from the URL before the router renders
+// and clear it from the address bar (see lib/googleWebAuth.ts).
+captureGoogleRedirect();
+// Web: a push tapped while no tab was open arrives as ?nuraPush=… (public/sw.js).
+captureWebPushTap();
+
+// Web: fades out and removes public/index.html's bear loader (#app-splash),
+// the web stand-in for the native splash screen.
+function hideWebSplash() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const splash = document.getElementById("app-splash");
+  if (!splash) return;
+  // After the app's first frame is on screen, so there's no blank gap.
+  requestAnimationFrame(() => {
+    splash.classList.add("app-splash-hide");
+    setTimeout(() => splash.remove(), 260);
+  });
+}
 
 // The payload's data fields. The type normally arrives in content.data, but
 // on Android a notification displayed by the FCM SDK itself (app
@@ -186,6 +207,18 @@ function AppShell() {
     };
   }, []);
 
+  // Web push (public/sw.js): a tap queues its data exactly like a phone tap
+  // above, and a push arriving refreshes unread badges.
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const initialTap = takeWebPushTap();
+    if (initialTap) setPendingNotification(initialTap);
+    return subscribeWebPushEvents({
+      onTap: (data) => setPendingNotification(data),
+      onReceived: () => emitDataChange("notifications"),
+    });
+  }, []);
+
   // Open a queued notification only once the navigator exists, the user is
   // signed in (a logged-out tap waits until after login), and the app has
   // left the entry screens — i.e. index/login has already sent them to their
@@ -215,6 +248,7 @@ function AppShell() {
   useEffect(() => {
     if (hasHydrated) {
       SplashScreen.hideAsync().catch(() => {});
+      hideWebSplash();
     }
   }, [hasHydrated]);
 

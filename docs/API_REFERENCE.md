@@ -33,7 +33,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | POST | `/api/auth/onboarding` | Save cycle length/last period/goals after signup |
 | GET | `/api/auth/profile` | Get the current user |
 | PUT | `/api/auth/profile` | Update profile fields (`profileApi` wraps this and `GET` above) |
-| POST | `/api/auth/fcm-token` | Register a push-notification device token |
+| POST | `/api/auth/fcm-token` | Register a push-notification device token (`{ token }` for the phone; `{ token, platform: "web" }` adds a browser token next to it) |
 | POST | `/api/auth/change-password` | Change password (signs out every other device) |
 | DELETE | `/api/auth/delete-account` | Delete account: signed out and hidden at once, erased 30 days later |
 | GET | `/api/auth/dashboard` | Streak/wallet/summary — the single source `useUserStats.ts` fetches once and shares |
@@ -58,6 +58,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | GET | `/api/cycle/predictions` | Next period/ovulation/fertile window, confidence-banded |
 | GET | `/api/cycle/symptom-predictions` | Per-symptom likelihood by cycle phase (frequency-based, not AI) |
 | POST | `/api/cycle/log` | Upsert a day's log (flow, symptoms, mood, etc.) |
+| POST | `/api/cycle/import` | Day logs from a Clue/Flo export (`{ source, logs }`); fills gaps, never overwrites, no points |
 | GET | `/api/cycle/logs?month=` | A month's logs |
 | GET | `/api/cycle/log/:dateKey` | One day's log |
 | GET | `/api/cycle/stats` | Aggregate stats (days logged, top symptoms, period days) |
