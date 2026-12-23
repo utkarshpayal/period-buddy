@@ -7,7 +7,10 @@ import { isMeaningfulTranscript } from "../lib/voiceSpeech";
 import { useSpokenReply } from "./useSpokenReply";
 import { useVoiceInput } from "./useVoiceInput";
 
-type Caption = { heard: string; reply: string };
+// `urgent`: the reply is a red-flag one (call 112). The overlay shows the call
+// buttons and the mic stays closed until the person taps the orb, so it can't
+// talk over a call they're about to make.
+type Caption = { heard: string; reply: string; urgent?: boolean };
 const EMPTY_CAPTION: Caption = { heard: "", reply: "" };
 
 /**
@@ -86,12 +89,12 @@ export function useVoiceChat({
   // Re-arm the mic whenever voice mode is idle. Paused while a voice-mode
   // failure is showing (voiceError) so there's time to read it.
   useEffect(() => {
-    if (!voiceMode || isRecording || isTranscribing || busy || isPreparingReply || isSpeakingReply || voiceError || listeningPaused) return;
+    if (!voiceMode || isRecording || isTranscribing || busy || isPreparingReply || isSpeakingReply || voiceError || listeningPaused || voiceCaption.urgent) return;
     const timer = setTimeout(() => {
       void handleMicPress();
     }, 450);
     return () => clearTimeout(timer);
-  }, [voiceMode, isRecording, isTranscribing, busy, isPreparingReply, isSpeakingReply, voiceError, handleMicPress, listeningPaused]);
+  }, [voiceMode, isRecording, isTranscribing, busy, isPreparingReply, isSpeakingReply, voiceError, handleMicPress, listeningPaused, voiceCaption.urgent]);
 
   const voiceStatus: VoiceStatus = isTranscribing
     ? "processing"
@@ -125,6 +128,8 @@ export function useVoiceChat({
   /** The orb in voice mode: interrupts a reply that's being spoken (barge-in), else the mic as usual. */
   const handleVoiceOrbPress = useCallback(() => {
     if (playingId || preparingId) stopSpeaking();
+    // Tapping the orb after an urgent reply means they want to talk again.
+    setVoiceCaption((c) => (c.urgent ? { ...c, urgent: false } : c));
     void handleMicPress();
   }, [handleMicPress, playingId, preparingId, stopSpeaking]);
 
@@ -152,9 +157,9 @@ export function useVoiceChat({
    * ended while the request was in flight.
    */
   const replyAloud = useCallback(
-    (id: string, heard: string, text: string, speakIt = true) => {
+    (id: string, heard: string, text: string, speakIt = true, urgent = false) => {
       if (!voiceModeRef.current) return;
-      setVoiceCaption({ heard, reply: text });
+      setVoiceCaption({ heard, reply: text, urgent });
       if (!speakIt) return;
       speak(id, text).catch(() => {
         // The caption already shows it; there's no better place in the overlay.

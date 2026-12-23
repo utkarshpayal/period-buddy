@@ -28,7 +28,7 @@ test("sections follow the CMS order of their first tile, tiles keep CMS order", 
   const reordered = [tiles.find((t) => t.key === "buddyNomination")!, ...tiles.filter((t) => t.key !== "buddyNomination")];
   const { sections } = arrangeHub("explore_hub", reordered);
   assert.equal(sections[0].id, "connect");
-  assert.deepEqual(sections[0].tiles.map((t) => t.key), ["buddyNomination", "partnerSync"]);
+  assert.deepEqual(sections[0].tiles.map((t) => t.key), ["buddyNomination", "partnerSync", "community"]);
 });
 
 test("a locked hero feature is drawn as a normal tile", () => {

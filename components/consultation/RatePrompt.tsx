@@ -31,7 +31,7 @@ export function RatePrompt({
         </TouchableOpacity>
       </View>
       <Text className="text-xs mt-1" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-        Your rating helps others choose the right specialist.
+        Your rating helps others choose the right gynaecologist.
       </Text>
       <View className="flex-row gap-2 mt-3">
         {[1, 2, 3, 4, 5].map((n) => (

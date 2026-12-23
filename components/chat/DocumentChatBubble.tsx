@@ -8,6 +8,7 @@ import { NuraAvatar } from "../NuraAvatar";
 import { useTheme } from "../theme";
 import { getShadow } from "../ui-tokens";
 import { Icon } from "../Icon";
+import { EmergencyCallButtons } from "../EmergencyCallButtons";
 import { motion } from "../motion";
 
 function formatTime(dateString: string) {
@@ -42,6 +43,7 @@ export const DocumentChatBubble = memo(function DocumentChatBubble({
   preparing,
   markdownStyle,
   onListen,
+  urgent = false,
 }: {
   message: DocumentChatMessage;
   showDay: boolean;
@@ -51,6 +53,8 @@ export const DocumentChatBubble = memo(function DocumentChatBubble({
   preparing: boolean;
   markdownStyle: React.ComponentProps<typeof Markdown>["style"];
   onListen: (id: string, text: string) => void;
+  /** Answer to an urgent question: one-tap Call 112 / Tele-MANAS under it. */
+  urgent?: boolean;
 }) {
   const { colors, fonts, isDark } = useTheme();
   const isAssistant = message.role === "assistant";
@@ -79,6 +83,7 @@ export const DocumentChatBubble = memo(function DocumentChatBubble({
               }}
             >
               <Markdown style={markdownStyle}>{message.text}</Markdown>
+              {urgent ? <EmergencyCallButtons style={{ marginTop: 6, marginBottom: 4 }} /> : null}
               <View className="flex-row items-center justify-between" style={{ marginTop: 6, gap: 12 }}>
                 <TouchableOpacity
                   onPress={() => onListen(message._id, message.text)}

@@ -36,6 +36,7 @@ export function ChatVoiceLayer({ voice, part }: { voice: ReturnType<typeof useVo
       onClose={() => voice.setVoiceMode(false)}
       onMicPress={voice.handleVoiceOrbPress}
       replyPreview={voice.voiceCaption.reply}
+      urgent={voice.voiceCaption.urgent}
       status={voice.voiceStatus}
       transcriptPreview={voice.voiceCaption.heard}
     />

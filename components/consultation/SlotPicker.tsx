@@ -12,7 +12,7 @@ import { useTheme } from "../theme";
 import { Icon } from "../Icon";
 import { Button } from "../Button";
 
-type Slot = { start: string };
+type Slot = { start: string; end?: string };
 type SlotDay = { key: string; slots: Slot[] };
 
 const GUTTER = 24;
@@ -71,6 +71,9 @@ export function SlotPicker({
   // Three even columns that fill the row exactly; the last row doesn't stretch.
   const cellWidth = gridWidth ? Math.floor((gridWidth - GRID_GAP * (GRID_COLUMNS - 1)) / GRID_COLUMNS) : undefined;
   const canContinue = Boolean(fee && selectedSlotStart && !error);
+  // The session length, from the picked slot (else the day's first).
+  const lengthSlot = selectedDay?.slots.find((slot) => slot.start === selectedSlotStart) ?? selectedDay?.slots[0];
+  const sessionMinutes = lengthSlot?.end ? Math.round((Date.parse(lengthSlot.end) - Date.parse(lengthSlot.start)) / 60000) : 0;
   const body = { fontFamily: fonts.body };
   const label = { ...body, fontSize: 13, fontWeight: "600" as const, color: colors.mutedText };
 
@@ -99,7 +102,7 @@ export function SlotPicker({
           <Text style={{ ...label, marginTop: 6, textAlign: "center", lineHeight: 19 }}>
             {availability && !availability.isAvailable
               ? `${name} isn't taking bookings right now. Please check back soon.`
-              : `Nothing in the next ${availability?.windowDays ?? 14} days. Please check back soon or try another specialist.`}
+              : `Nothing in the next ${availability?.windowDays ?? 14} days. Please check back soon or try another gynaecologist.`}
           </Text>
         </View>
       );
@@ -215,6 +218,23 @@ export function SlotPicker({
           <Text style={{ ...label, fontSize: 13, marginTop: 20 }}>
             Times are in your time zone{zoneName ? ` (${zoneName})` : ""}
           </Text>
+
+          {/* What you get, before paying: length (from the slot itself), what
+              comes after, and the cancel rule the backend enforces (cancel
+              any time before it starts, and a paid booking is refunded). */}
+          <View style={{ marginTop: 20, padding: 14, borderRadius: 16, borderCurve: "continuous", backgroundColor: isDark ? colors.background : colors.surfaceSoft, gap: 10 }}>
+            <Text style={{ ...body, fontSize: 14, fontWeight: "700", color: colors.foreground }}>What you get</Text>
+            {[
+              { icon: "videocam-outline", text: sessionMinutes ? `${sessionMinutes}-minute private video consult, plus chat` : "Private video consult, plus chat" },
+              { icon: "document-text-outline", text: "Any prescription is saved to your Documents" },
+              { icon: "refresh-outline", text: "Cancel any time before it starts for a full refund" },
+            ].map((row) => (
+              <View key={row.icon} style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                <Icon set="ion" name={row.icon} size={18} color={colors.primaryDark} />
+                <Text style={{ ...body, flex: 1, fontSize: 13, lineHeight: 18, color: colors.foreground }}>{row.text}</Text>
+              </View>
+            ))}
+          </View>
         </View>
       </>
     );

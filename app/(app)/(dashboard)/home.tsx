@@ -11,7 +11,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle } from "react-native-svg";
 import { useAuth } from "../../../components/auth-context";
 import { genZLabel, useGenZLabel, useGenZMode } from "../../../components/genz-mode";
 import { ListGroup, ListRow } from "../../../components/ListGroup";
@@ -30,9 +29,14 @@ import {
   partnerApi,
   type Predictions,
 } from "../../../lib/api";
-import { getCyclePhase } from "../../../lib/cycle";
+import { getCyclePhase, type CyclePhase } from "../../../lib/cycle";
+import { PHASE_COPY } from "../../../lib/cycleCopy";
+import { cycleHealthFacts, cycleSummary, homeFocus } from "../../../lib/homeFocus";
+import { isMinor } from "../../../lib/analyticsConsent";
+import { guardRoute } from "../../../lib/launchGuard";
+import { Button } from "../../../components/Button";
 import { addDays } from "../../../lib/cycleCalendar";
-import { HomeSectionKey, describeHub, hubTilesFor, sectionText, shownSections } from "../../../lib/appConfig";
+import { HomeSectionKey, describeHub, hubTilesFor, isFeatureVisible, sectionText, shownSections } from "../../../lib/appConfig";
 import { useViewer } from "../../../hooks/useViewer";
 import { PromoPopup } from "../../../components/PromoPopup";
 import { useAppConfig } from "../../../components/app-config";
@@ -67,15 +71,6 @@ function getGreeting(hour: number) {
   return "Good evening";
 }
 
-// lib/cycle.ts's getCyclePhase returns the lowercase enum ("period" etc);
-// this maps it (and the backend's identical vocabulary) to the capitalized
-// label this screen displays.
-const PHASE_LABELS: Record<string, string> = {
-  period: "Menstrual",
-  follicular: "Follicular",
-  ovulation: "Ovulatory",
-  luteal: "Luteal",
-};
 
 // Large faint watermark glyph behind the hero card's text — a small touch of
 // depth so the card reads as "designed" per-phase rather than a flat gradient
@@ -122,7 +117,7 @@ export default function Home() {
   // Home reuses useUserStats()'s dashboard fetch instead of independently
   // calling authApi.getDashboard() again on every mount (the two used to
   // race two copies of the same request).
-  const { streakCount, walletBalance, dashboard, isLoading: isStatsLoading, refresh: refreshStats } = useUserStats();
+  const { streakCount, dashboard, isLoading: isStatsLoading, refresh: refreshStats } = useUserStats();
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
@@ -144,6 +139,9 @@ export default function Home() {
     explore: hubTilesFor(appConfig, "explore_hub", viewer).length > 0,
   };
   const [predictions, setPredictions] = useState<Predictions | null>(null);
+  // Goal and pregnancy mode from onboarding / cycle settings decide what the
+  // cycle card leads with (lib/homeFocus.ts).
+  const [settings, setSettings] = useState<Awaited<ReturnType<typeof cycleApi.getSettings>> | null>(null);
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // False until the first predictions fetch settles, so the hero card and
@@ -160,7 +158,8 @@ export default function Home() {
       .then(setPredictions, () => {})
       .finally(() => setHomeLoaded(true));
     const notificationsTask = fetchHasUnread().then(setHasUnreadNotifications, () => {});
-    await Promise.all([predictionsTask, notificationsTask]);
+    const settingsTask = cycleApi.getSettings().then(setSettings, () => {});
+    await Promise.all([predictionsTask, notificationsTask, settingsTask]);
   }, []);
 
   useEffect(() => {
@@ -174,6 +173,7 @@ export default function Home() {
     await Promise.allSettled([
       cycleApi.getPredictions().then(setPredictions),
       fetchHasUnread().then(setHasUnreadNotifications),
+      cycleApi.getSettings().then(setSettings),
     ]);
   });
 
@@ -205,13 +205,20 @@ export default function Home() {
     dashboard?.predictions?.nextPeriodDate ??
     "soon";
   const periodLength = predictions?.periodLength ?? 5;
-  const fertileWindow = predictions?.fertileWindowDuration ?? "6 days";
   // Prefer the backend's authoritative phase (already computed from real
   // settings/logs); only fall back to a local estimate before it loads.
   const phaseKey =
     predictions?.currentPhase ??
     getCyclePhase(cycleDay, periodLength, predictions?.cycleLength ?? 28);
-  const phaseLabel = PHASE_LABELS[phaseKey];
+  const phaseCopy = PHASE_COPY[phaseKey as CyclePhase] ?? PHASE_COPY.luteal;
+  const isLate = Boolean(predictions?.isLate);
+  const daysLate = predictions?.daysLate ?? 0;
+  const focus = homeFocus({
+    goal: settings?.trackingGoal ?? null,
+    minor: isMinor(user?.dateOfBirth),
+    pregnancyMode: settings?.pregnancyMode,
+  });
+  const showConsultCard = isFeatureVisible(appConfig, "consultation", viewer);
 
   // The last three finished cycles, oldest first, for the Cycle length card.
   const recentLengths = useMemo(
@@ -220,14 +227,38 @@ export default function Home() {
   );
   const maxRecentLength = Math.max(...recentLengths, 1);
 
-  const treeHealth =
-    dashboard?.forestHealth ?? Math.min(100, Math.max(45, 55 + loggedDays * 6));
-  const healthTone =
-    treeHealth > 75
-      ? { label: "Great", color: colors.success, bg: colors.successLight }
-      : treeHealth > 50
-        ? { label: "Healthy", color: colors.primaryDark, bg: colors.primaryLight }
-        : { label: "Needs logging", color: colors.warning, bg: colors.warningLight };
+  // Only for the optional Forest stat: a game score, never shown as health.
+  const treeHealth = dashboard?.forestHealth ?? null;
+  // Real facts about their cycles (range, regular or not) from the backend,
+  // never a score.
+  const summary = cycleSummary(
+    homeLoaded && predictions
+      ? {
+          lengths: predictions.cycleLengthHistory?.length ? predictions.cycleLengthHistory.slice(-6) : recentLengths,
+          isRegular: predictions.isRegular,
+          outsideNormalRange: predictions.outsideNormalRange,
+          normalCycleRange: predictions.normalCycleRange,
+        }
+      : null,
+  );
+  const health = cycleHealthFacts(
+    homeLoaded && predictions
+      ? {
+          periodLength: predictions.periodLength,
+          lastPeriodDays: predictions.lastPeriodDays,
+          longPeriod: predictions.longPeriod,
+          noPeriodTooLong: predictions.noPeriodTooLong,
+          lengths: predictions.cycleLengthHistory?.length ? predictions.cycleLengthHistory.slice(-6) : recentLengths,
+          confidence: predictions.confidence,
+        }
+      : null,
+  );
+  const summaryTone =
+    summary.tone === "good"
+      ? { color: colors.success, bg: colors.successLight }
+      : summary.tone === "watch"
+        ? { color: colors.warning, bg: colors.warningLight }
+        : { color: colors.mutedText, bg: colors.surfaceSoft };
 
   // Same fertile-window pivot tracker.tsx's calendar uses, so the week strip
   // below agrees with the rest of the app instead of eyeballing its own
@@ -280,7 +311,6 @@ export default function Home() {
   );
   const statValues: Record<string, { icon: React.ComponentProps<typeof Ionicons>["name"]; color: string; bg: string; value: React.ReactNode; label: string }> = {
     streak: { icon: "water", color: colors.primary, bg: colors.primaryLight, value: withUnit(`${streakCount}`, streakCount === 1 ? "day" : "days"), label: "Logging streak" },
-    points: { icon: "trophy-outline", color: colors.success, bg: colors.successLight, value: isStatsLoading ? "…" : walletBalance.toLocaleString("en-US"), label: "Wallet points" },
     cycleDay: { icon: "sync-outline", color: colors.info, bg: colors.infoLight, value: homeLoaded ? `${cycleDay}` : "…", label: "Cycle day" },
     nextPeriod: {
       icon: "calendar-outline",
@@ -296,7 +326,7 @@ export default function Home() {
       label: "To period",
     },
     trackedDays: { icon: "checkmark-done-outline", color: colors.info, bg: colors.infoLight, value: isStatsLoading ? "…" : `${loggedDays}`, label: "Days tracked" },
-    forest: { icon: "leaf-outline", color: colors.success, bg: colors.successLight, value: isStatsLoading ? "…" : `${treeHealth}%`, label: "Forest" },
+    forest: { icon: "leaf-outline", color: colors.success, bg: colors.successLight, value: isStatsLoading ? "…" : treeHealth == null ? "–" : `${treeHealth}%`, label: "Forest" },
   };
 
   const hubCards: Record<string, React.ReactNode> = {
@@ -433,7 +463,7 @@ export default function Home() {
       <GradientCard
         colors={heroGradient}
         containerStyle={{ marginHorizontal: 24, marginBottom: 24 }}
-        style={{ padding: 22, gap: 16 }}
+        style={{ padding: 20, gap: 14 }}
       >
           <Icon set="ion"
             name={PHASE_WATERMARK_ICONS[phaseKey] ?? "water"}
@@ -455,14 +485,14 @@ export default function Home() {
                   opacity: 0.8,
                 }}
               >
-                Cycle day {cycleDay}
+                {isLate ? `Day ${cycleDay}` : `Day ${cycleDay} · ${phaseCopy.medical}`}
               </Text>
               <Text
                 numberOfLines={2}
                 maxFontSizeMultiplier={1.3}
                 style={{ fontSize: 27, lineHeight: 34, fontWeight: "800", letterSpacing: -0.7, color: "#fff", fontFamily: fonts.heading }}
               >
-                {phaseLabel} phase
+                {isLate ? `Period ${daysLate === 1 ? "1 day" : `${daysLate} days`} late` : phaseCopy.title}
               </Text>
             </View>
             <TouchableOpacity
@@ -486,9 +516,15 @@ export default function Home() {
               dates when the cycle is too irregular to estimate them. */}
           <View className="flex-row" style={{ gap: 10 }}>
             {[
-              { label: "Next period", value: expectedEndDate },
-              ...(predictions?.fertileWindowRange && predictions.ovulationReliable !== false
-                ? [{ label: "Fertile window", value: compactRange(predictions.fertileWindowRange) }]
+              {
+                label: isLate ? "Was due" : "Next period",
+                value:
+                  !isLate && typeof daysToPeriod === "number" && daysToPeriod >= 0
+                    ? `${daysToPeriod === 0 ? "Today" : daysToPeriod === 1 ? "Tomorrow" : `In ${daysToPeriod} days`} · ${expectedEndDate}`
+                    : expectedEndDate,
+              },
+              ...(focus.showFertile && !isLate && predictions?.fertileWindowRange && predictions.ovulationReliable !== false
+                ? [{ label: focus.fertileLabel, value: compactRange(predictions.fertileWindowRange) }]
                 : []),
             ].map((item) => (
               <View
@@ -504,6 +540,11 @@ export default function Home() {
               </View>
             ))}
           </View>
+          {focus.footnote && focus.showFertile && !isLate ? (
+            <Text style={{ fontSize: 13, lineHeight: 18, color: "#fff", opacity: 0.8, fontFamily: fonts.body, marginTop: -6 }}>
+              {focus.footnote}
+            </Text>
+          ) : null}
       </GradientCard>
       )}
       </>
@@ -523,6 +564,37 @@ export default function Home() {
       />
       </>
     ),
+    careCta: !showConsultCard ? null : (
+      <>
+      {/* TALK TO A GYNAECOLOGIST — the one way to a doctor on Home, worded
+          for the person's goal (lib/homeFocus.ts). */}
+      <View
+        className="mx-6 mb-7 flex-row items-center"
+        style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 16, gap: 14, ...getShadow(colors, isDark) }}
+      >
+        <View style={{ width: 44, height: 44, borderRadius: 14, borderCurve: "continuous", backgroundColor: colors.primaryLight, alignItems: "center", justifyContent: "center" }}>
+          <Icon set="ion" name="medkit-outline" size={22} color={colors.primaryDark} />
+        </View>
+        <View className="flex-1" style={{ gap: 2 }}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}>
+            Talk to a gynaecologist
+          </Text>
+          <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}>
+            {focus.careLine}
+          </Text>
+        </View>
+        <Button
+          label="Book"
+          size="sm"
+          variant="tonal"
+          accessibilityLabel="Book a consult with a gynaecologist"
+          onPress={() => {
+            if (!guardRoute("/(app)/consultation")) router.push("/(app)/consultation");
+          }}
+        />
+      </View>
+      </>
+    ),
     shortcuts:
       homeShortcuts.length === 0 ? null : (
         <>
@@ -536,8 +608,8 @@ export default function Home() {
     promo_middle: <PromoBanners placement="home_middle" style={{ marginBottom: 18 }} />,
     insights: (
       <>
-      {/* INSIGHTS — cycle health + recent cycle lengths as a peeking
-          carousel; "See all" opens the full predictions screen. */}
+      {/* INSIGHTS — your cycles (range, regular or not) + recent cycle
+          lengths as a peeking carousel; "See all" opens predictions. */}
       <View className="mb-5">
         <SectionHeader
           title={homeLayout.blocks.insights?.title ?? sectionText(shownHome, "insights", insightsLabel)}
@@ -562,59 +634,53 @@ export default function Home() {
             </>
           ) : (
           <>
-          {/* Cycle health */}
+          {/* Cycle health: how her cycles are doing (usual length, regular or
+              not, period length, spread, prediction confidence), from the
+              backend, never a score or log counts. */}
           <View style={{ width: insightCardWidth, backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 18, gap: 16, ...getShadow(colors, isDark) }}>
-            <View className="flex-row items-center justify-between">
-              <View className="flex-1 pr-4" style={{ gap: 4 }}>
-                <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.primaryDark, letterSpacing: 1.1, fontFamily: fonts.body, textTransform: "uppercase" }}>
-                  Cycle health
+            <View style={{ gap: 4 }}>
+              <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.primaryDark, letterSpacing: 1.1, fontFamily: fonts.body, textTransform: "uppercase" }}>
+                Cycle health
+              </Text>
+              <View className="flex-row items-center flex-wrap" style={{ gap: 8 }}>
+                <Text style={{ fontSize: summary.value ? 26 : 17, lineHeight: summary.value ? 32 : 24, fontWeight: "800", letterSpacing: summary.value ? -0.8 : -0.2, fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.heading }}>
+                  {summary.value ?? "Not enough data yet"}
                 </Text>
-                <View className="flex-row items-center" style={{ gap: 8 }}>
-                  <Text style={{ fontSize: 32, lineHeight: 38, fontWeight: "800", letterSpacing: -1, fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.heading }}>
-                    {treeHealth}
-                  </Text>
-                  <View style={{ backgroundColor: healthTone.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-                    <Text style={{ fontSize: 13, fontWeight: "700", color: healthTone.color, fontFamily: fonts.body }}>
-                      {healthTone.label}
+                {summary.status ? (
+                  <View style={{ backgroundColor: summaryTone.bg, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
+                    <Text style={{ fontSize: 13, fontWeight: "700", color: summaryTone.color, fontFamily: fonts.body }}>
+                      {summary.status}
                     </Text>
                   </View>
-                </View>
+                ) : null}
               </View>
-
-              <View style={{ position: "relative", width: 60, height: 60 }}>
-                <Svg width={60} height={60} viewBox="0 0 60 60">
-                  <Circle cx="30" cy="30" r="26" fill="none" stroke={colors.track} strokeWidth={6} />
-                  <Circle cx="30" cy="30" r="26" fill="none" stroke={colors.primary} strokeWidth={6} strokeLinecap="round" strokeDasharray={`${(treeHealth / 100) * 163.4} 163.4`} transform="rotate(-90 30 30)" />
-                </Svg>
-                <View style={{ position: "absolute", inset: 0, justifyContent: "center", alignItems: "center" }}>
-                  <Text style={{ fontSize: 13, fontWeight: "700", color: colors.foreground, fontFamily: fonts.body }}>
-                    {treeHealth}%
-                  </Text>
-                </View>
-              </View>
+              <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}>
+                {summary.line}
+              </Text>
             </View>
 
             <View style={{ height: 1, backgroundColor: colors.track }} />
 
             <View className="flex-row items-center">
-              {[
-                // Short labels that fit one line in a third of the card.
-                { value: loggedDays, label: "Days logged" },
-                { value: periodLength || 5, label: "Period days" },
-                { value: typeof fertileWindow === "number" ? fertileWindow : 6, label: "Fertile days" },
-              ].map((stat, i) => (
+              {health.facts.map((fact, i) => (
                 <View
-                  key={i}
+                  key={fact.label}
                   className="flex-1 items-center"
                   style={{ gap: 2, borderLeftWidth: i === 0 ? 0 : 1, borderColor: colors.track }}
                 >
-                  <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.heading }}>
-                    {stat.value}
+                  <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"], color: fact.tone === "watch" ? colors.warning : colors.foreground, fontFamily: fonts.heading }}>
+                    {fact.value}
                   </Text>
-                  <ColumnLabel style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{stat.label}</ColumnLabel>
+                  <ColumnLabel style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{fact.label}</ColumnLabel>
                 </View>
               ))}
             </View>
+
+            {health.alert ? (
+              <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.warning, fontFamily: fonts.body, marginTop: -4 }}>
+                {health.alert}
+              </Text>
+            ) : null}
           </View>
 
           {/* Cycle length: the average plus the last three cycles as bars, newest solid. */}

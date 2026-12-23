@@ -12,6 +12,7 @@ export const SUPPORT_CATEGORIES: { id: SupportCategoryId; label: string; icon: s
   { id: "payments", label: "Payments / Subscription", icon: "card-outline" },
   { id: "consultation", label: "Consultation", icon: "medkit-outline" },
   { id: "bug", label: "Bug / App issue", icon: "bug-outline" },
+  { id: "feedback", label: "App feedback", icon: "star-outline" },
   { id: "other", label: "Other", icon: "chatbubble-ellipses-outline" },
 ];
 

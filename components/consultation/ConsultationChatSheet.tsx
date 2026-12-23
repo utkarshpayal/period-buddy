@@ -157,7 +157,7 @@ export function ConsultationChatSheet({
         {prescription}
         <View className="items-center pt-16 px-8">
           <Text className="text-xs font-semibold text-center leading-5" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-            {live ? "No messages yet. Say hello to your specialist." : "No messages in this session."}
+            {live ? "No messages yet. Say hello to your gynaecologist." : "No messages in this session."}
           </Text>
         </View>
       </View>

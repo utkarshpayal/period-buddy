@@ -25,7 +25,7 @@ export function BookingBar({
   const { colors, fonts } = useTheme();
   const canBook = !disabled && Boolean(fee && slotStart);
   const label = !fee
-    ? "Booking isn't open for this specialist yet"
+    ? "Booking isn't open for this gynaecologist yet"
     : slotStart
       ? `Book ${formatSessionWhen(slotStart)} · ${fee}`
       : `Pick a time to book · ${fee}`;

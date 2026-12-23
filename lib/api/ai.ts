@@ -103,7 +103,8 @@ export type VoiceAgentPendingAction = {
 };
 
 export type VoiceAgentReply =
-  | { type: "answer"; text: string }
+  /** `urgent`: the backend's red-flag reply (call 112 now), before any AI call. */
+  | { type: "answer"; text: string; urgent?: boolean }
   | ({ type: "action_proposal"; followUpQuestion?: string } & VoiceAgentPendingAction)
   | ({ type: "action_confirm"; confirmationText: string } & VoiceAgentPendingAction)
   | ({

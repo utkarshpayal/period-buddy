@@ -61,7 +61,7 @@ export const BookingCard = memo(function BookingCard({
             {name}
           </Text>
           <Text numberOfLines={1} style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
-            {doc?.specialty ?? "Gynecologist"}
+            {doc?.specialty ?? "Gynaecologist"}
           </Text>
         </View>
         <View className="self-start rounded-full" style={{ backgroundColor: pill.bg, paddingHorizontal: 10, paddingVertical: 4 }}>

@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { ThemeColors } from "./theme";
 import { VoiceOrb } from "./VoiceOrb";
 import { AppLockCover } from "./AppLockScreen";
+import { EmergencyCallButtons } from "./EmergencyCallButtons";
 import { Icon } from "./Icon";
 
 export type VoiceStatus = "idle" | "listening" | "processing" | "thinking" | "speaking";
@@ -29,6 +30,8 @@ interface VoiceModeOverlayProps {
   transcriptPreview?: string;
   /** What Nura is answering / just answered (live caption). */
   replyPreview?: string;
+  /** The reply is an urgent one: show Call 112 / Tele-MANAS under it. */
+  urgent?: boolean;
 }
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
@@ -95,6 +98,7 @@ export function VoiceModeOverlay({
   status,
   transcriptPreview,
   replyPreview,
+  urgent = false,
 }: VoiceModeOverlayProps) {
   const breathe = useSharedValue(0);
 
@@ -193,6 +197,7 @@ export function VoiceModeOverlay({
                 {replyPreview}
               </Text>
             ) : null}
+            {urgent ? <EmergencyCallButtons style={{ marginTop: 18, justifyContent: "center", paddingHorizontal: 24 }} /> : null}
           </View>
 
           <View className="items-center pb-6 px-10">

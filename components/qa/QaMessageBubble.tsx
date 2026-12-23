@@ -1,10 +1,9 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { memo } from "react";
-import { ActivityIndicator, Linking, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
 import type { ChatMessage } from "../../hooks/useQaConversation";
 import { URGENT_SAFETY_SOURCE } from "../../lib/qaFallback";
-import { EMERGENCY_NUMBER, TELE_MANAS_NUMBER } from "../../lib/urgentSafety";
-import { Button } from "../Button";
+import { EmergencyCallButtons } from "../EmergencyCallButtons";
 import { hasRichMarkup } from "../../lib/richText";
 import { RichContent } from "../content/RichContent";
 import { NuraAvatar } from "../NuraAvatar";
@@ -24,6 +23,7 @@ export const QaMessageBubble = memo(function QaMessageBubble({
   onListen,
   onRetry,
   onOpenPrivacy,
+  onConsult,
 }: {
   message: ChatMessage;
   /** Only the first of consecutive assistant messages shows the avatar. */
@@ -33,6 +33,8 @@ export const QaMessageBubble = memo(function QaMessageBubble({
   onListen: (id: string, text: string) => void;
   onRetry: (message: ChatMessage) => void;
   onOpenPrivacy: () => void;
+  /** Set on the latest real answer: a next step to a gynaecologist. */
+  onConsult?: () => void;
 }) {
   const { colors, fonts, isDark } = useTheme();
 
@@ -92,24 +94,7 @@ export const QaMessageBubble = memo(function QaMessageBubble({
         )}
         {isUrgent ? (
           // The reply says "call 112": make that one tap, not a number to remember.
-          <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 12 }}>
-            <Button
-              label={`Call ${EMERGENCY_NUMBER}`}
-              icon="call"
-              variant="danger"
-              size="sm"
-              onPress={() => Linking.openURL(`tel:${EMERGENCY_NUMBER}`).catch(() => {})}
-              accessibilityLabel={`Call ${EMERGENCY_NUMBER}, emergency services`}
-            />
-            <Button
-              label={`Tele-MANAS ${TELE_MANAS_NUMBER}`}
-              icon="call"
-              variant="secondary"
-              size="sm"
-              onPress={() => Linking.openURL(`tel:${TELE_MANAS_NUMBER}`).catch(() => {})}
-              accessibilityLabel={`Call Tele-MANAS on ${TELE_MANAS_NUMBER}, free mental health helpline`}
-            />
-          </View>
+          <EmergencyCallButtons style={{ marginTop: 12 }} />
         ) : null}
         {isUrgent && message.disclaimer ? (
           <Text style={{ color: colors.mutedText, fontSize: 13.5, lineHeight: 17, marginTop: 8, fontFamily: fonts.body }}>{message.disclaimer}</Text>
@@ -153,6 +138,21 @@ export const QaMessageBubble = memo(function QaMessageBubble({
             )}
           </TouchableOpacity>
         )}
+        {onConsult ? (
+          <TouchableOpacity
+            onPress={onConsult}
+            accessibilityRole="button"
+            hitSlop={8}
+            className="flex-row items-center self-start"
+            style={{ gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: colors.track, alignSelf: "stretch" }}
+          >
+            <Icon set="ion" name="medkit-outline" size={15} color={colors.primaryDark} />
+            <Text style={{ flex: 1, color: colors.primaryDark, fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body }}>
+              Talk to a gynaecologist about this
+            </Text>
+            <Icon set="ion" name="chevron-forward" size={14} color={colors.primaryDark} />
+          </TouchableOpacity>
+        ) : null}
       </View>
     </View>
   );

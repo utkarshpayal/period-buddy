@@ -1,7 +1,7 @@
 import { apiRequest, type Pagination, type QueryValue, toQuery } from "./client";
 
 // ── Help & support tickets (`/api/support/*`) ─────────────────────────────
-export type SupportCategoryId = "account" | "period_tracking" | "payments" | "consultation" | "bug" | "other";
+export type SupportCategoryId = "account" | "period_tracking" | "payments" | "consultation" | "bug" | "feedback" | "other";
 export type SupportTicketStatus = "open" | "in_progress" | "resolved" | "closed";
 
 /** Device/app info sent only when the person switches on "Attach app info". */

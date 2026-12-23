@@ -25,13 +25,24 @@ import {
   styledShortcuts,
   withShortcutStyle,
   withShortcuts,
+  CUSTOMIZABLE_BLOCKS,
 } from "../homeLayout";
 
 const keys = (sections: { key: string }[]) => sections.map((s) => s.key);
 
-test("the default layout leaves Home exactly as the CMS set it", () => {
-  assert.deepEqual(applyHomeLayout(DEFAULT_HOME_SECTIONS, DEFAULT_HOME_LAYOUT), DEFAULT_HOME_SECTIONS);
+test("the default layout leaves Home as the CMS set it, minus the stats", () => {
+  assert.deepEqual(
+    applyHomeLayout(DEFAULT_HOME_SECTIONS, DEFAULT_HOME_LAYOUT),
+    DEFAULT_HOME_SECTIONS.filter((s) => s.key !== "statPills"),
+  );
   assert.ok(isDefaultLayout(DEFAULT_HOME_LAYOUT));
+  assert.ok(!isDefaultLayout({ ...DEFAULT_HOME_LAYOUT, hidden: [] }), "turning stats on is a choice");
+});
+
+test("Home opens on the cycle card, then this week and quick log", () => {
+  const home = keys(applyHomeLayout(DEFAULT_HOME_SECTIONS, DEFAULT_HOME_LAYOUT));
+  assert.deepEqual(home.slice(0, 3), ["phaseHero", "weekStrip", "quickActions"]);
+  assert.ok(home.includes("careCta"));
 });
 
 test("hidden blocks drop out, promo slots can't be hidden", () => {
@@ -151,14 +162,14 @@ test("block headings and items: defaults, picks, min/max, back to default", () =
   assert.equal(blockTitle(DEFAULT_HOME_LAYOUT, "insights"), "Insights");
   assert.equal(blockTitle(DEFAULT_HOME_LAYOUT, "shortcuts"), "Shortcuts");
   assert.equal(blockTitle(DEFAULT_HOME_LAYOUT, "quickActions"), null);
-  assert.deepEqual(blockItems(DEFAULT_HOME_LAYOUT, "statPills"), ["streak", "points"]);
+  assert.deepEqual(blockItems(DEFAULT_HOME_LAYOUT, "statPills"), ["streak", "trackedDays"]);
 
   let l = withBlockOptions(DEFAULT_HOME_LAYOUT, "insights", { title: "My trends" });
   assert.equal(blockTitle(l, "insights"), "My trends");
   l = toggleBlockItem(l, "statPills", "cycleDay");
-  assert.deepEqual(blockItems(l, "statPills"), ["streak", "points", "cycleDay"]);
+  assert.deepEqual(blockItems(l, "statPills"), ["streak", "trackedDays", "cycleDay"]);
   // max 3
-  assert.deepEqual(blockItems(toggleBlockItem(l, "statPills", "forest"), "statPills"), ["streak", "points", "cycleDay"]);
+  assert.deepEqual(blockItems(toggleBlockItem(l, "statPills", "forest"), "statPills"), ["streak", "trackedDays", "cycleDay"]);
   l = toggleBlockItem(l, "statPills", "cycleDay");
   assert.equal(l.blocks.statPills, undefined, "back to the default list drops the entry");
   // min 1
@@ -180,7 +191,7 @@ test("templates: each applies fully and is recognised; switching swaps shortcuts
   assert.deepEqual(health.shortcuts, tpl("health").shortcuts);
   assert.equal(health.shortcutStyles.forest, undefined, "old styles go with old shortcuts");
   assert.equal(health.shortcutStyles.consultation.look, "card");
-  assert.equal(blockTitle(health, "insights"), "My cycle health", "template heading replaces the person's");
+  assert.equal(blockTitle(health, "insights"), "My cycles", "template heading replaces the person's");
   assert.deepEqual(blockItems(health, "quickActions"), ["symptoms", "flow", "medications", "sleep"]);
 
   const social = applyPreset(health, tpl("social"));
@@ -212,12 +223,11 @@ test("every template is a useful, valid Home that a default viewer fully sees", 
   }
 });
 
-test("every template opens the same way: this week → promo → cycle card → quick log at the top", () => {
+test("every template opens the same way: cycle card → this week → quick log → promo at the top", () => {
   for (const p of HOME_PRESETS) {
+    assert.equal(new Set(p.order).size, CUSTOMIZABLE_BLOCKS.length, `${p.key}: order lists every block`);
     const home = keys(applyHomeLayout(DEFAULT_HOME_SECTIONS, applyPreset(DEFAULT_HOME_LAYOUT, p)));
-    const top = home.filter((k) => k !== "statPills").slice(0, 4);
-    assert.deepEqual(top, ["weekStrip", "promo_top", "phaseHero", "quickActions"], `${p.key}: ${home.join(", ")}`);
-    if (home.includes("statPills")) assert.equal(home[0], "statPills", p.key);
-    assert.equal(home[home.indexOf("quickActions") + 1], "promo_middle", `${p.key}: promo stays after quick log`);
+    assert.deepEqual(home.slice(0, 4), ["phaseHero", "weekStrip", "quickActions", "promo_top"], `${p.key}: ${home.join(", ")}`);
+    assert.ok(home.includes("promo_middle"), `${p.key}: promo slot kept`);
   }
 });

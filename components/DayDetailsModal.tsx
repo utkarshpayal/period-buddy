@@ -27,6 +27,8 @@ import {
   type LogCategoryTint,
 } from "./ui-tokens";
 import { Icon } from "./Icon";
+import { useAuth } from "./auth-context";
+import { isMinor } from "../lib/analyticsConsent";
 import { Button } from "./Button";
 
 // Free-form tags stored in DayEntry.symptoms (no backend enum, so these are
@@ -146,6 +148,22 @@ type FormValues = {
   discharge: DayEntry["discharge"];
   exercise: string[];
 };
+
+// Tags stored in `symptoms` that belong to sections under "More details".
+const MORE_DETAIL_TAGS = new Set<string>(
+  [...ovulationOptions, ...sexOptions, ...pregnancyTestOptions, ...extraDischargeOptions, nauseaOption].map((o) => o.value),
+);
+// The four everyday sections; every other quick-log focus is under "More details".
+const EVERYDAY_SECTIONS = new Set(["flow", "mood", "symptoms", "notes"]);
+
+/** True when the day already has something in a "More details" section, so it opens. */
+function hasMoreDetails(v: FormValues): boolean {
+  return Boolean(
+    v.energy || v.discharge || v.sleepHours != null || v.waterIntake != null || v.weightText || v.tempText ||
+      v.stressLevel != null || v.medText || v.isIntimate || v.digestions.length || v.skins.length || v.exercise.length ||
+      v.symptoms.some((tag) => MORE_DETAIL_TAGS.has(tag)),
+  );
+}
 
 function formFromEntry(entry: DayEntry | undefined, details: string | undefined): FormValues {
   return {
@@ -274,6 +292,10 @@ export default function DayDetailsModal({
   const savingRef = useRef(false);
   // What this open's form started from; "dirty" is a difference from it.
   const [hydrated, setHydrated] = useState<FormValues>(() => formFromEntry(entry, details));
+  const [showMore, setShowMore] = useState(false);
+  // Sex and intimacy tags are for adults only (birthday from onboarding).
+  const { user } = useAuth();
+  const minor = isMinor(user?.dateOfBirth);
   // Read at hydration time only, so a refetch of the day while the sheet is
   // open (foreground, year reload) doesn't wipe the user's edits.
   const sourceRef = useRef({ entry, details });
@@ -299,7 +321,9 @@ export default function DayDetailsModal({
     setSelectedSkins(values.skins);
     setSelectedDischarge(values.discharge);
     setSelectedExercise(values.exercise);
+    setShowMore(hasMoreDetails(values) || Boolean(focusSection && !EVERYDAY_SECTIONS.has(focusSection)));
     // `loaded` too: a sheet opened while the day was loading fills in once it arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, dateKey, loaded]);
 
   const form: FormValues = {
@@ -715,32 +739,6 @@ export default function DayDetailsModal({
           </View>
         </View>
 
-        {/* Ovulation symptoms */}
-        <SectionTitle title="Ovulation symptoms" icon="analytics-outline" tint={tints.ovulation} />
-        <View style={styles.optionWrap}>
-          {ovulationOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedSymptoms.includes(option.value),
-              onPress: () => toggleSymptom(option.value),
-              tint: tints.ovulation,
-            }),
-          )}
-        </View>
-
-        {/* Sex and sex drive */}
-        <SectionTitle title="Sex and sex drive" icon="heart-outline" tint={tints.sex} />
-        <View style={styles.optionWrap}>
-          {sexOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedSymptoms.includes(option.value),
-              onPress: () => toggleSymptom(option.value),
-              tint: tints.sex,
-            }),
-          )}
-        </View>
-
         {/* Mood */}
         <View onLayout={(e) => recordSection("mood", e.nativeEvent.layout.y)}>
           <SectionTitle title="Mood" icon="happy-outline" tint={tints.mood} />
@@ -771,342 +769,6 @@ export default function DayDetailsModal({
           </View>
         </View>
 
-        {/* Vaginal discharge */}
-        <SectionTitle title="Vaginal discharge" onY={(y) => recordSection("discharge", y)} icon="water-outline" tint={tints.discharge} />
-        <View style={styles.optionWrap}>
-          {dischargeOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedDischarge === option.value,
-              onPress: () =>
-                setSelectedDischarge((current) =>
-                  current === option.value ? undefined : option.value,
-                ),
-              selectionMode: "single",
-              tint: tints.discharge,
-            }),
-          )}
-          {extraDischargeOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedSymptoms.includes(option.value),
-              onPress: () => toggleSymptom(option.value),
-              tint: tints.discharge,
-            }),
-          )}
-        </View>
-
-        {/* Digestion and stool */}
-        <SectionTitle title="Digestion and stool" onY={(y) => recordSection("digestion", y)} icon="nutrition-outline" tint={tints.digestion} />
-        <View style={styles.optionWrap}>
-          {renderOption({
-            ...nauseaOption,
-            isSelected: selectedSymptoms.includes(nauseaOption.value),
-            onPress: () => toggleSymptom(nauseaOption.value),
-            tint: tints.digestion,
-          })}
-          {digestionOptions
-            .filter((option) => option.value !== "normal")
-            .map((option) =>
-              renderOption({
-                ...option,
-                isSelected: selectedDigestions.includes(option.value),
-                onPress: () => toggleInArray(setSelectedDigestions, option.value),
-                tint: tints.digestion,
-              }),
-            )}
-        </View>
-
-        {/* Pregnancy test */}
-        <SectionTitle title="Pregnancy test" icon="flask-outline" tint={tints.pregnancy} />
-        <View style={styles.optionWrap}>
-          {pregnancyTestOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedSymptoms.includes(option.value),
-              onPress: () => toggleSymptom(option.value),
-              tint: tints.pregnancy,
-            }),
-          )}
-        </View>
-
-        {/* Physical activity */}
-        <SectionTitle title="Physical activity" onY={(y) => recordSection("activity", y)} icon="fitness-outline" tint={tints.activity} />
-        <View style={styles.optionWrap}>
-          {exerciseOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedExercise.includes(option.value),
-              onPress: () => toggleExercise(option.value),
-              tint: tints.activity,
-            }),
-          )}
-        </View>
-
-        <SectionTitle title="Energy" onY={(y) => recordSection("energy", y)} icon="battery-half-outline" tint={tints.energy} />
-        <View style={styles.optionWrap}>
-          {energyOptions.map((energy) =>
-            renderOption({
-              ...energy,
-              isSelected: selectedEnergy === energy.value,
-              onPress: () =>
-                setSelectedEnergy((current) =>
-                  current === energy.value ? undefined : energy.value,
-                ),
-              selectionMode: "single",
-              tint: tints.energy,
-            }),
-          )}
-        </View>
-
-        <SectionTitle title="Skin" onY={(y) => recordSection("skin", y)} icon="happy-outline" tint={tints.skin} />
-        <View style={styles.optionWrap}>
-          {skinOptions.map((option) =>
-            renderOption({
-              ...option,
-              isSelected: selectedSkins.includes(option.value),
-              onPress: () => toggleInArray(setSelectedSkins, option.value),
-              tint: tints.skin,
-            }),
-          )}
-        </View>
-
-        <SectionTitle title="Sleep Hours" onY={(y) => recordSection("sleep", y)} icon="bed-outline" />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 }}>
-          <TouchableOpacity
-            onPress={() => setSleepHours((h) => Math.max(0, (h ?? 8) - 1))}
-            accessibilityRole="button"
-            accessibilityLabel="Decrease sleep hours"
-            hitSlop={6}
-            style={{
-              backgroundColor: colors.input,
-              borderColor: colors.border,
-              borderWidth: 1,
-              borderRadius: 12,
-              width: 40,
-              height: 40,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>-</Text>
-          </TouchableOpacity>
-          <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "700", fontFamily: fonts.mono }}>
-            {sleepHours !== undefined ? `${sleepHours} hrs` : "Not logged"}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setSleepHours((h) => Math.min(24, (h ?? 8) + 1))}
-            accessibilityRole="button"
-            accessibilityLabel="Increase sleep hours"
-            hitSlop={6}
-            style={{
-              backgroundColor: colors.input,
-              borderColor: colors.border,
-              borderWidth: 1,
-              borderRadius: 12,
-              width: 40,
-              height: 40,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>+</Text>
-          </TouchableOpacity>
-          {sleepHours !== undefined && (
-            <TouchableOpacity onPress={() => setSleepHours(undefined)} style={{ marginLeft: "auto" }}>
-              <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body }}>Clear</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <SectionTitle title="Water Intake" onY={(y) => recordSection("water", y)} icon="beaker-outline" />
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 }}>
-          <TouchableOpacity
-            onPress={() => setWaterIntake((w) => Math.max(0, (w ?? 250) - 250))}
-            accessibilityRole="button"
-            accessibilityLabel="Decrease water intake"
-            hitSlop={6}
-            style={{
-              backgroundColor: colors.input,
-              borderColor: colors.border,
-              borderWidth: 1,
-              borderRadius: 12,
-              width: 40,
-              height: 40,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>-</Text>
-          </TouchableOpacity>
-          <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "700", fontFamily: fonts.mono }}>
-            {waterIntake !== undefined ? `${waterIntake} ml` : "Not logged"}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setWaterIntake((w) => Math.min(8000, (w ?? 0) + 250))}
-            accessibilityRole="button"
-            accessibilityLabel="Increase water intake"
-            hitSlop={6}
-            style={{
-              backgroundColor: colors.input,
-              borderColor: colors.border,
-              borderWidth: 1,
-              borderRadius: 12,
-              width: 40,
-              height: 40,
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>+</Text>
-          </TouchableOpacity>
-          {waterIntake !== undefined && (
-            <TouchableOpacity onPress={() => setWaterIntake(undefined)} style={{ marginLeft: "auto" }}>
-              <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body }}>Clear</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={{ flexDirection: "row", gap: 16, marginTop: 18 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 14, fontFamily: fonts.body }}>Weight (kg)</Text>
-            <TextInput
-              value={weightText}
-              onChangeText={setWeightText}
-              keyboardType="numeric"
-              accessibilityLabel="Weight in kilograms"
-              placeholder="e.g. 60.5"
-              placeholderTextColor={colors.mutedText}
-              style={{
-                backgroundColor: colors.input,
-                borderColor: colors.border,
-                borderRadius: 12,
-                borderWidth: 1,
-                color: colors.foreground,
-                marginTop: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 10,
-                fontSize: 13,
-                fontFamily: fonts.body,
-              }}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 14, fontFamily: fonts.body }}>BBT Temp (°C)</Text>
-            <TextInput
-              value={tempText}
-              onChangeText={setTempText}
-              keyboardType="numeric"
-              accessibilityLabel="Body temperature in degrees Celsius"
-              placeholder="e.g. 36.6"
-              placeholderTextColor={colors.mutedText}
-              style={{
-                backgroundColor: colors.input,
-                borderColor: colors.border,
-                borderRadius: 12,
-                borderWidth: 1,
-                color: colors.foreground,
-                marginTop: 8,
-                paddingHorizontal: 12,
-                paddingVertical: 10,
-                fontSize: 13,
-                fontFamily: fonts.body,
-              }}
-            />
-          </View>
-        </View>
-
-        <SectionTitle title="Stress Level (1 - 10)" onY={(y) => recordSection("stress", y)} icon="pulse" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 10 }}>
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => {
-            const isSelected = stressLevel === level;
-            return (
-              <TouchableOpacity
-                hitSlop={{ top: 7, bottom: 7 }}
-                key={level}
-                onPress={() => setStressLevel(isSelected ? undefined : level)}
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  borderWidth: 1,
-                  borderColor: isSelected ? "transparent" : colors.border,
-                  backgroundColor: isSelected ? colors.primary : colors.input,
-                }}
-              >
-                <Text
-                  style={{
-                    color: isSelected ? colors.buttonText : colors.foreground,
-                    fontSize: 13,
-                    fontWeight: "bold",
-                    fontFamily: fonts.mono,
-                  }}
-                >
-                  {level}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        <SectionTitle title="Medications" onY={(y) => recordSection("medications", y)} icon="medkit-outline" />
-        <TextInput
-          value={medText}
-          onChangeText={setMedText}
-          accessibilityLabel="Medicines taken"
-          placeholder="e.g. Ibuprofen, Vitamins (comma separated)"
-          placeholderTextColor={colors.mutedText}
-          style={{
-            backgroundColor: colors.input,
-            borderColor: colors.border,
-            borderRadius: 12,
-            borderWidth: 1,
-            color: colors.foreground,
-            marginTop: 10,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            fontSize: 13,
-            fontFamily: fonts.body,
-          }}
-        />
-
-        <SectionTitle title="Intimate day" icon="heart-outline" />
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: 10,
-            padding: 12,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.input,
-          }}
-        >
-          <Text
-            style={{
-              flex: 1,
-              color: colors.mutedText,
-              fontSize: 13.5,
-              lineHeight: 16,
-              marginRight: 12,
-              fontFamily: fonts.body,
-            }}
-          >
-            Tag today as intimate. Only this tag (not your other notes) is
-            ever shown to a partner, and only if you&apos;ve turned on
-            Intimacy Notes sharing.
-          </Text>
-          <Switch
-            value={isIntimate}
-            onValueChange={setIsIntimate}
-            trackColor={{ true: colors.primary }}
-          />
-        </View>
-
         <SectionTitle title="Notes" onY={(y) => recordSection("notes", y)} icon="document-text-outline" />
         <TextInput
           value={noteText}
@@ -1129,6 +791,394 @@ export default function DayDetailsModal({
             fontFamily: fonts.body,
           }}
         />
+        {/* MORE DETAILS — everything past the four everyday sections, folded
+            into one row so the sheet isn't a 17-section scroll. Opens by
+            itself when a quick action targets a section inside it, or the
+            day already has something logged there. */}
+        <TouchableOpacity
+          onPress={() => setShowMore((v) => !v)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showMore }}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 22, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.input }}
+        >
+          <Icon set="ion" name="add-circle-outline" size={18} color={colors.primary} />
+          <Text style={{ flex: 1, color: colors.foreground, fontWeight: "700", fontFamily: fonts.body }}>More details</Text>
+          <Text numberOfLines={1} style={{ flexShrink: 1, color: colors.mutedText, fontSize: 13, fontFamily: fonts.body }}>
+            {showMore ? "" : "Discharge, sleep, water, medicine…"}
+          </Text>
+          <Icon set="feather" name={showMore ? "chevron-up" : "chevron-down"} size={18} color={colors.mutedText} />
+        </TouchableOpacity>
+        {showMore ? (
+          <>
+            {/* Ovulation symptoms */}
+            <SectionTitle title="Ovulation symptoms" icon="analytics-outline" tint={tints.ovulation} />
+            <View style={styles.optionWrap}>
+              {ovulationOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedSymptoms.includes(option.value),
+                  onPress: () => toggleSymptom(option.value),
+                  tint: tints.ovulation,
+                }),
+              )}
+            </View>
+
+            {/* Sex and intimacy: 18+ only (birthday from onboarding). */}
+            {!minor ? (
+              <>
+                {/* Sex and sex drive */}
+                <SectionTitle title="Sex and sex drive" icon="heart-outline" tint={tints.sex} />
+                <View style={styles.optionWrap}>
+                  {sexOptions.map((option) =>
+                    renderOption({
+                      ...option,
+                      isSelected: selectedSymptoms.includes(option.value),
+                      onPress: () => toggleSymptom(option.value),
+                      tint: tints.sex,
+                    }),
+                  )}
+                </View>
+
+                <SectionTitle title="Intimate day" icon="heart-outline" />
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    marginTop: 10,
+                    padding: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    backgroundColor: colors.input,
+                  }}
+                >
+                  <Text
+                    style={{
+                      flex: 1,
+                      color: colors.mutedText,
+                      fontSize: 13.5,
+                      lineHeight: 16,
+                      marginRight: 12,
+                      fontFamily: fonts.body,
+                    }}
+                  >
+                    Tag today as intimate. Only this tag (not your other notes) is
+                    ever shown to a partner, and only if you&apos;ve turned on
+                    Intimacy Notes sharing.
+                  </Text>
+                  <Switch
+                    value={isIntimate}
+                    onValueChange={setIsIntimate}
+                    trackColor={{ true: colors.primary }}
+                  />
+                </View>
+
+              </>
+            ) : null}
+            {/* Vaginal discharge */}
+            <SectionTitle title="Vaginal discharge" onY={(y) => recordSection("discharge", y)} icon="water-outline" tint={tints.discharge} />
+            <View style={styles.optionWrap}>
+              {dischargeOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedDischarge === option.value,
+                  onPress: () =>
+                    setSelectedDischarge((current) =>
+                      current === option.value ? undefined : option.value,
+                    ),
+                  selectionMode: "single",
+                  tint: tints.discharge,
+                }),
+              )}
+              {extraDischargeOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedSymptoms.includes(option.value),
+                  onPress: () => toggleSymptom(option.value),
+                  tint: tints.discharge,
+                }),
+              )}
+            </View>
+
+            {/* Digestion and stool */}
+            <SectionTitle title="Digestion and stool" onY={(y) => recordSection("digestion", y)} icon="nutrition-outline" tint={tints.digestion} />
+            <View style={styles.optionWrap}>
+              {renderOption({
+                ...nauseaOption,
+                isSelected: selectedSymptoms.includes(nauseaOption.value),
+                onPress: () => toggleSymptom(nauseaOption.value),
+                tint: tints.digestion,
+              })}
+              {digestionOptions
+                .filter((option) => option.value !== "normal")
+                .map((option) =>
+                  renderOption({
+                    ...option,
+                    isSelected: selectedDigestions.includes(option.value),
+                    onPress: () => toggleInArray(setSelectedDigestions, option.value),
+                    tint: tints.digestion,
+                  }),
+                )}
+            </View>
+
+            {/* Pregnancy test */}
+            <SectionTitle title="Pregnancy test" icon="flask-outline" tint={tints.pregnancy} />
+            <View style={styles.optionWrap}>
+              {pregnancyTestOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedSymptoms.includes(option.value),
+                  onPress: () => toggleSymptom(option.value),
+                  tint: tints.pregnancy,
+                }),
+              )}
+            </View>
+
+            {/* Physical activity */}
+            <SectionTitle title="Physical activity" onY={(y) => recordSection("activity", y)} icon="fitness-outline" tint={tints.activity} />
+            <View style={styles.optionWrap}>
+              {exerciseOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedExercise.includes(option.value),
+                  onPress: () => toggleExercise(option.value),
+                  tint: tints.activity,
+                }),
+              )}
+            </View>
+
+            <SectionTitle title="Energy" onY={(y) => recordSection("energy", y)} icon="battery-half-outline" tint={tints.energy} />
+            <View style={styles.optionWrap}>
+              {energyOptions.map((energy) =>
+                renderOption({
+                  ...energy,
+                  isSelected: selectedEnergy === energy.value,
+                  onPress: () =>
+                    setSelectedEnergy((current) =>
+                      current === energy.value ? undefined : energy.value,
+                    ),
+                  selectionMode: "single",
+                  tint: tints.energy,
+                }),
+              )}
+            </View>
+
+            <SectionTitle title="Skin" onY={(y) => recordSection("skin", y)} icon="happy-outline" tint={tints.skin} />
+            <View style={styles.optionWrap}>
+              {skinOptions.map((option) =>
+                renderOption({
+                  ...option,
+                  isSelected: selectedSkins.includes(option.value),
+                  onPress: () => toggleInArray(setSelectedSkins, option.value),
+                  tint: tints.skin,
+                }),
+              )}
+            </View>
+
+            <SectionTitle title="Sleep" onY={(y) => recordSection("sleep", y)} icon="bed-outline" />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 }}>
+              <TouchableOpacity
+                onPress={() => setSleepHours((h) => Math.max(0, (h ?? 8) - 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Decrease sleep hours"
+                hitSlop={6}
+                style={{
+                  backgroundColor: colors.input,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  width: 40,
+                  height: 40,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>-</Text>
+              </TouchableOpacity>
+              <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "700", fontFamily: fonts.mono }}>
+                {sleepHours !== undefined ? `${sleepHours} hrs` : "Not logged"}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setSleepHours((h) => Math.min(24, (h ?? 8) + 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Increase sleep hours"
+                hitSlop={6}
+                style={{
+                  backgroundColor: colors.input,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  width: 40,
+                  height: 40,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>+</Text>
+              </TouchableOpacity>
+              {sleepHours !== undefined && (
+                <TouchableOpacity onPress={() => setSleepHours(undefined)} style={{ marginLeft: "auto" }}>
+                  <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body }}>Clear</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <SectionTitle title="Water" onY={(y) => recordSection("water", y)} icon="beaker-outline" />
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 10 }}>
+              <TouchableOpacity
+                onPress={() => setWaterIntake((w) => Math.max(0, (w ?? 250) - 250))}
+                accessibilityRole="button"
+                accessibilityLabel="Decrease water intake"
+                hitSlop={6}
+                style={{
+                  backgroundColor: colors.input,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  width: 40,
+                  height: 40,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>-</Text>
+              </TouchableOpacity>
+              <Text style={{ color: colors.foreground, fontSize: 14, fontWeight: "700", fontFamily: fonts.mono }}>
+                {waterIntake !== undefined ? `${waterIntake} ml` : "Not logged"}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setWaterIntake((w) => Math.min(8000, (w ?? 0) + 250))}
+                accessibilityRole="button"
+                accessibilityLabel="Increase water intake"
+                hitSlop={6}
+                style={{
+                  backgroundColor: colors.input,
+                  borderColor: colors.border,
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  width: 40,
+                  height: 40,
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "bold", fontFamily: fonts.body }}>+</Text>
+              </TouchableOpacity>
+              {waterIntake !== undefined && (
+                <TouchableOpacity onPress={() => setWaterIntake(undefined)} style={{ marginLeft: "auto" }}>
+                  <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body }}>Clear</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+
+            <View style={{ flexDirection: "row", gap: 16, marginTop: 18 }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 14, fontFamily: fonts.body }}>Weight (kg)</Text>
+                <TextInput
+                  value={weightText}
+                  onChangeText={setWeightText}
+                  keyboardType="numeric"
+                  accessibilityLabel="Weight in kilograms"
+                  placeholder="e.g. 60.5"
+                  placeholderTextColor={colors.mutedText}
+                  style={{
+                    backgroundColor: colors.input,
+                    borderColor: colors.border,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    color: colors.foreground,
+                    marginTop: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    fontSize: 13,
+                    fontFamily: fonts.body,
+                  }}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 14, fontFamily: fonts.body }}>BBT Temp (°C)</Text>
+                <TextInput
+                  value={tempText}
+                  onChangeText={setTempText}
+                  keyboardType="numeric"
+                  accessibilityLabel="Body temperature in degrees Celsius"
+                  placeholder="e.g. 36.6"
+                  placeholderTextColor={colors.mutedText}
+                  style={{
+                    backgroundColor: colors.input,
+                    borderColor: colors.border,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    color: colors.foreground,
+                    marginTop: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 10,
+                    fontSize: 13,
+                    fontFamily: fonts.body,
+                  }}
+                />
+              </View>
+            </View>
+
+            <SectionTitle title="Stress (1–10)" onY={(y) => recordSection("stress", y)} icon="pulse" />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 10 }}>
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => {
+                const isSelected = stressLevel === level;
+                return (
+                  <TouchableOpacity
+                    hitSlop={{ top: 7, bottom: 7 }}
+                    key={level}
+                    onPress={() => setStressLevel(isSelected ? undefined : level)}
+                    style={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: 17,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      borderWidth: 1,
+                      borderColor: isSelected ? "transparent" : colors.border,
+                      backgroundColor: isSelected ? colors.primary : colors.input,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: isSelected ? colors.buttonText : colors.foreground,
+                        fontSize: 13,
+                        fontWeight: "bold",
+                        fontFamily: fonts.mono,
+                      }}
+                    >
+                      {level}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            <SectionTitle title="Medications" onY={(y) => recordSection("medications", y)} icon="medkit-outline" />
+            <TextInput
+              value={medText}
+              onChangeText={setMedText}
+              accessibilityLabel="Medicines taken"
+              placeholder="e.g. Ibuprofen, Vitamins (comma separated)"
+              placeholderTextColor={colors.mutedText}
+              style={{
+                backgroundColor: colors.input,
+                borderColor: colors.border,
+                borderRadius: 12,
+                borderWidth: 1,
+                color: colors.foreground,
+                marginTop: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 10,
+                fontSize: 13,
+                fontFamily: fonts.body,
+              }}
+            />
+
+          </>
+        ) : null}
       </ScrollView>
 
       <View

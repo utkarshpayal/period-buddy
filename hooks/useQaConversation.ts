@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import { alert } from "../lib/alert";
+import { isUrgentQuestion, urgentReplyFor } from "../lib/urgentSafety";
 import {
   ApiError,
   getFriendlyErrorMessage,
@@ -46,7 +47,7 @@ export type QaVoiceBridge = {
   getLanguage: () => LanguageCode;
   setVoiceMode: (on: boolean) => void;
   captionHeard: (heard: string) => void;
-  replyAloud: (id: string, heard: string, text: string, speakIt?: boolean) => void;
+  replyAloud: (id: string, heard: string, text: string, speakIt?: boolean, urgent?: boolean) => void;
 };
 
 const GREETING: ChatMessage = {
@@ -312,9 +313,11 @@ export function useQaConversation({
           text = reply.text;
           pendingActionRef.current = undefined;
         }
-        const message = companion(text);
+        // Red flag: the backend's flag, or the same patterns on what was said.
+        const urgent = (reply.type === "answer" && reply.urgent === true) || isUrgentQuestion(heard);
+        const message = companion(text, urgent ? { source: URGENT_SAFETY_SOURCE } : {});
         append(message);
-        voice.current?.replyAloud(message.id, heard, message.text);
+        voice.current?.replyAloud(message.id, heard, message.text, true, urgent);
       } catch (error) {
         if (!mountedRef.current) return;
         if (isFeatureLockedError(error)) {
@@ -324,6 +327,11 @@ export function useQaConversation({
           // The overlay can't link anywhere: leave it so the message (and its link) shows.
           voice.current?.setVoiceMode(false);
           append(companion(CONSENT_TEXT, { action: "privacy" }));
+        } else if (isUrgentQuestion(heard)) {
+          // Offline or failed, but it sounds like an emergency: say so anyway.
+          const message = companion(urgentReplyFor(heard), { source: URGENT_SAFETY_SOURCE });
+          append(message);
+          voice.current?.replyAloud(message.id, heard, message.text, true, true);
         } else {
           const message = companion(getFriendlyErrorMessage(error) || "Sorry, I couldn't process that just now.");
           append(message);

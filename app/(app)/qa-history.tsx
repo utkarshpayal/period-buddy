@@ -16,12 +16,16 @@ import { getLogCategoryTints, getSoftTints, getGlow } from "../../components/ui-
 import { usePaginatedList } from "../../hooks/usePaginatedList";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { alert } from "../../lib/alert";
-import { getFriendlyErrorMessage, questionAnswerApi, type ChatTopicId, type QaChatSessionSummary } from "../../lib/api";
+import { cycleApi, getFriendlyErrorMessage, questionAnswerApi, type ChatTopicId, type QaChatSessionSummary } from "../../lib/api";
 import { CHAT_TOPICS, getChatTopic, isTopicLocked } from "../../lib/chatTopics";
 import { formatShortDate } from "../../lib/format";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
 import { AiUsageNote } from "../../components/qa/AiUsageNote";
+import { requestRecordingPermissionsAsync } from "expo-audio";
+import { showPermissionModal } from "../../lib/modal-host";
+import { PHASE_QUESTIONS, isCyclePhase } from "../../lib/cycleCopy";
+import { Chip } from "../../components/Chip";
 
 /**
  * Nura AI home — the entry to the assistant. One primary action (start a new
@@ -47,6 +51,46 @@ export default function NuraAiHome() {
   useEffect(() => {
     if (locked) setPaywallVisible(true);
   }, [locked]);
+
+  // Today's phase, for starter questions (predictions are cached app-wide).
+  const [phaseQuestions, setPhaseQuestions] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    cycleApi
+      .getPredictions()
+      .then((p) => {
+        if (alive && isCyclePhase(p?.currentPhase)) setPhaseQuestions(PHASE_QUESTIONS[p.currentPhase]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function ask(question: string) {
+    if (!hasAccess("ai_assistant")) {
+      setPaywallVisible(true);
+      return;
+    }
+    router.push({ pathname: "/(app)/qa", params: { new: "1", q: question } });
+  }
+
+  // Voice needs the mic first: Android can crash if recording starts without it.
+  function openVoice() {
+    if (!hasAccess("ai_assistant")) {
+      setPaywallVisible(true);
+      return;
+    }
+    const denied = () =>
+      showPermissionModal({
+        title: "Microphone access needed",
+        message: "Enable microphone access in Settings to talk with Nura.",
+        icon: "mic-outline",
+      });
+    requestRecordingPermissionsAsync()
+      .then(({ granted }) => (granted ? router.push({ pathname: "/(app)/qa", params: { voiceMode: "1" } }) : denied()))
+      .catch(denied);
+  }
 
   const {
     items: sessions,
@@ -167,7 +211,7 @@ export default function NuraAiHome() {
               {firstName ? `Ask anything, ${firstName}` : "Ask anything"}
             </Text>
             <Text style={{ color: colors.buttonText, opacity: 0.85, fontSize: 13, marginTop: 2, fontFamily: fonts.body }}>
-              Private, anonymous answers
+              Private answers, tailored to your cycle
             </Text>
           </View>
           <View className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: colors.buttonText }}>
@@ -175,7 +219,47 @@ export default function NuraAiHome() {
           </View>
         </TouchableOpacity>
 
+        {/* Talk instead (voice mode lived on the tab bar before). */}
+        <TouchableOpacity
+          onPress={openVoice}
+          disabled={subscriptionLoading}
+          accessibilityRole="button"
+          accessibilityLabel="Talk to Nura with your voice"
+          hitSlop={{ top: 4, bottom: 4 }}
+          className="flex-row items-center self-center"
+          style={{ gap: 6, marginTop: 14, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface }}
+        >
+          <Icon set="ion" name="mic-outline" size={16} color={colors.primaryDark} />
+          <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: "700", fontFamily: fonts.body }}>Talk instead</Text>
+        </TouchableOpacity>
+
         <AiUsageNote style={{ marginTop: 10 }} />
+
+        {/* What Nura uses, said plainly (backend companionChat.js
+            buildPersonalizationContext: age, cycle day and phase, goal,
+            symptoms and moods from the last few logs). */}
+        <TouchableOpacity
+          onPress={() => router.push("/(app)/privacy")}
+          accessibilityRole="button"
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={{ marginTop: 10 }}
+        >
+          <Text style={{ color: colors.mutedText, fontSize: 13, lineHeight: 18, textAlign: "center", fontFamily: fonts.body }}>
+            Nura uses your age, cycle day and recent logs to tailor answers.{" "}
+            <Text style={{ color: colors.primaryDark, fontWeight: "700" }}>Manage</Text>
+          </Text>
+        </TouchableOpacity>
+
+        {phaseQuestions.length ? (
+          <>
+            <SectionHeader title="For you today" style={{ marginTop: 28 }} />
+            <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+              {phaseQuestions.map((q) => (
+                <Chip key={q} label={q} selected={false} icon="chatbubble-ellipses-outline" onPress={() => ask(q)} />
+              ))}
+            </View>
+          </>
+        ) : null}
 
         {/* Topics */}
         <SectionHeader title="Start with a topic" style={{ marginTop: 28 }} />
