@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cycleSummary, homeFocus } from "../homeFocus";
+import { cycleHealthFacts, cycleSummary, homeFocus } from "../homeFocus";
 
 test("home focus: under-18s and pregnancy mode get no fertile window on Home", () => {
   assert.equal(homeFocus({ goal: "achieve_pregnancy", minor: true }).showFertile, false);
@@ -37,4 +37,22 @@ test("cycle summary: range, regularity and normal range come from the backend's 
   const out = cycleSummary({ lengths: [45, 47], isRegular: true, outsideNormalRange: true, normalCycleRange: { min: 24, max: 38 } });
   assert.equal(out.status, "Outside the usual range");
   assert.equal(out.line, "Usual is 24–38 days. Worth asking a doctor.");
+});
+
+test("cycle health facts: period length, spread and confidence, never counts", () => {
+  const { facts, alert } = cycleHealthFacts({ periodLength: 5, lengths: [28, 31, 29], confidence: "high" });
+  assert.deepEqual(facts.map((f) => [f.label, f.value]), [["Period", "5 days"], ["Varies by", "3 days"], ["Prediction", "High"]]);
+  assert.equal(alert, null);
+  const empty = cycleHealthFacts({ lengths: [29] });
+  assert.equal(empty.facts[1].value, "–");
+  assert.equal(empty.facts[2].value, "–");
+});
+
+test("cycle health facts: FIGO flags become one doctor line", () => {
+  const long = cycleHealthFacts({ periodLength: 5, lastPeriodDays: 10, longPeriod: true, lengths: [] });
+  assert.equal(long.facts[0].label, "Last period");
+  assert.equal(long.facts[0].value, "10 days");
+  assert.equal(long.facts[0].tone, "watch");
+  assert.match(long.alert ?? "", /over 8 days/);
+  assert.match(cycleHealthFacts({ lengths: [], noPeriodTooLong: true }).alert ?? "", /90\+ days/);
 });

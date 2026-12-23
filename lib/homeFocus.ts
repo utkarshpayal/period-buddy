@@ -91,3 +91,46 @@ export function cycleSummary(p: {
   }
   return { value, status: null, tone: "neutral", line: `From your last ${cycles}.` };
 }
+
+export type CycleHealthFact = {
+  label: string;
+  /** "5 days", "3 days", "High", or "–" while unknown. */
+  value: string;
+  tone: "watch" | "neutral";
+};
+
+/**
+ * The row of facts under Cycle health: how long periods last, how much cycle
+ * lengths move, and how sure the next-period date is. All from the backend's
+ * predictions, never log counts or a score. `alert` is one plain line when a
+ * FIGO flag (bleeding over 8 days, no period for 90+ days) is set.
+ */
+export function cycleHealthFacts(p: {
+  periodLength?: number | null;
+  lastPeriodDays?: number | null;
+  longPeriod?: boolean;
+  noPeriodTooLong?: boolean;
+  lengths: number[];
+  confidence?: "low" | "medium" | "high";
+} | null): { facts: CycleHealthFact[]; alert: string | null } {
+  const days = (n: number) => (n === 1 ? "1 day" : `${n} days`);
+  const lengths = (p?.lengths ?? []).filter((n) => Number.isFinite(n) && n > 0);
+  const periodDays = p?.lastPeriodDays ?? p?.periodLength ?? null;
+  const spread = lengths.length >= 2 ? Math.max(...lengths) - Math.min(...lengths) : null;
+  const confidence = p?.confidence ? p.confidence[0].toUpperCase() + p.confidence.slice(1) : "–";
+  const facts: CycleHealthFact[] = [
+    {
+      label: p?.lastPeriodDays ? "Last period" : "Period",
+      value: periodDays ? days(periodDays) : "–",
+      tone: p?.longPeriod ? "watch" : "neutral",
+    },
+    { label: "Varies by", value: spread === null ? "–" : days(spread), tone: "neutral" },
+    { label: "Prediction", value: confidence, tone: "neutral" },
+  ];
+  const alert = p?.noPeriodTooLong
+    ? "No period for 90+ days. Worth asking a doctor."
+    : p?.longPeriod
+      ? "Bleeding over 8 days is worth checking with a doctor."
+      : null;
+  return { facts, alert };
+}

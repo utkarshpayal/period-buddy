@@ -14,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { useAuth } from "../../../components/auth-context";
 import { genZLabel, useGenZLabel, useGenZMode } from "../../../components/genz-mode";
 import { ListGroup, ListRow } from "../../../components/ListGroup";
+import { ColumnLabel } from "../../../components/ColumnLabel";
 import { SkeletonBlock, SkeletonCard } from "../../../components/Skeleton";
 import StatCard from "../../../components/StatCard";
 import { StatStrip } from "../../../components/StatStrip";
@@ -30,7 +31,7 @@ import {
 } from "../../../lib/api";
 import { getCyclePhase, type CyclePhase } from "../../../lib/cycle";
 import { PHASE_COPY } from "../../../lib/cycleCopy";
-import { cycleSummary, homeFocus } from "../../../lib/homeFocus";
+import { cycleHealthFacts, cycleSummary, homeFocus } from "../../../lib/homeFocus";
 import { isMinor } from "../../../lib/analyticsConsent";
 import { guardRoute } from "../../../lib/launchGuard";
 import { Button } from "../../../components/Button";
@@ -237,6 +238,18 @@ export default function Home() {
           isRegular: predictions.isRegular,
           outsideNormalRange: predictions.outsideNormalRange,
           normalCycleRange: predictions.normalCycleRange,
+        }
+      : null,
+  );
+  const health = cycleHealthFacts(
+    homeLoaded && predictions
+      ? {
+          periodLength: predictions.periodLength,
+          lastPeriodDays: predictions.lastPeriodDays,
+          longPeriod: predictions.longPeriod,
+          noPeriodTooLong: predictions.noPeriodTooLong,
+          lengths: predictions.cycleLengthHistory?.length ? predictions.cycleLengthHistory.slice(-6) : recentLengths,
+          confidence: predictions.confidence,
         }
       : null,
   );
@@ -450,7 +463,7 @@ export default function Home() {
       <GradientCard
         colors={heroGradient}
         containerStyle={{ marginHorizontal: 24, marginBottom: 24 }}
-        style={{ padding: 22, gap: 16 }}
+        style={{ padding: 20, gap: 14 }}
       >
           <Icon set="ion"
             name={PHASE_WATERMARK_ICONS[phaseKey] ?? "water"}
@@ -480,15 +493,6 @@ export default function Home() {
                 style={{ fontSize: 27, lineHeight: 34, fontWeight: "800", letterSpacing: -0.7, color: "#fff", fontFamily: fonts.heading }}
               >
                 {isLate ? `Period ${daysLate === 1 ? "1 day" : `${daysLate} days`} late` : phaseCopy.title}
-              </Text>
-              {/* One hedged line on what this phase can mean, so the card
-                  answers "what does this mean for me today?" */}
-              <Text
-                numberOfLines={2}
-                maxFontSizeMultiplier={1.3}
-                style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: "#fff", opacity: 0.9, fontFamily: fonts.body, marginTop: 2 }}
-              >
-                {isLate ? "Log it when it starts. Late now and then is common." : phaseCopy.note}
               </Text>
             </View>
             <TouchableOpacity
@@ -630,8 +634,9 @@ export default function Home() {
             </>
           ) : (
           <>
-          {/* Cycle health: only how her cycles are doing (usual length,
-              regular or not), from the backend, never a score or log counts. */}
+          {/* Cycle health: how her cycles are doing (usual length, regular or
+              not, period length, spread, prediction confidence), from the
+              backend, never a score or log counts. */}
           <View style={{ width: insightCardWidth, backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 18, gap: 16, ...getShadow(colors, isDark) }}>
             <View style={{ gap: 4 }}>
               <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: "700", color: colors.primaryDark, letterSpacing: 1.1, fontFamily: fonts.body, textTransform: "uppercase" }}>
@@ -653,6 +658,29 @@ export default function Home() {
                 {summary.line}
               </Text>
             </View>
+
+            <View style={{ height: 1, backgroundColor: colors.track }} />
+
+            <View className="flex-row items-center">
+              {health.facts.map((fact, i) => (
+                <View
+                  key={fact.label}
+                  className="flex-1 items-center"
+                  style={{ gap: 2, borderLeftWidth: i === 0 ? 0 : 1, borderColor: colors.track }}
+                >
+                  <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: "800", letterSpacing: -0.3, fontVariant: ["tabular-nums"], color: fact.tone === "watch" ? colors.warning : colors.foreground, fontFamily: fonts.heading }}>
+                    {fact.value}
+                  </Text>
+                  <ColumnLabel style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{fact.label}</ColumnLabel>
+                </View>
+              ))}
+            </View>
+
+            {health.alert ? (
+              <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.warning, fontFamily: fonts.body, marginTop: -4 }}>
+                {health.alert}
+              </Text>
+            ) : null}
           </View>
 
           {/* Cycle length: the average plus the last three cycles as bars, newest solid. */}
