@@ -1,3 +1,4 @@
+import { WeekdayLetter } from "../TranslatedText";
 import React, { useMemo } from "react";
 import { Text, View } from "react-native";
 import { CalendarDayGrid, usePhasePalette, type Lookups } from "../CycleCalendar";
@@ -33,7 +34,7 @@ export function WeekStrip({
             key={`wk-label-${index}`}
             style={{ width: `${100 / 7}%`, textAlign: "center", color: colors.mutedText, fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body }}
           >
-            {label}
+            <WeekdayLetter index={index} />
           </Text>
         ))}
       </View>

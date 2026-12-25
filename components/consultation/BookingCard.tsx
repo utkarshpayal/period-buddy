@@ -39,7 +39,7 @@ export const BookingCard = memo(function BookingCard({
   const video = videoJoinState(session, clock);
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
       <TouchableOpacity
         onPress={() => onOpenChat(session)}
         activeOpacity={0.9}

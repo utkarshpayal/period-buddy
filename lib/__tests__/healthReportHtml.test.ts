@@ -46,7 +46,7 @@ test("the report has the letterhead, patient, sections and escapes text", () => 
     documents: [{ id: "d1", docType: "prescription", documentDate: "2026-10-08T00:00:00Z", title: "Prescription from Dr. Asha Rao" }],
     generatedAt: new Date(2026, 9, 21),
   });
-  assert.match(html, /data:image\/png;base64,/);
+  assert.match(html, /data:image\/svg\+xml;base64,/);
   assert.match(html, /Patient health summary/);
   assert.match(html, /Priya &lt;Sharma&gt;/);
   assert.match(html, /28 yrs/);

@@ -177,8 +177,12 @@ your cycle:
 
 ## Nura AI — the chat companion
 
-A private, judgment-free chat you can reach from the Wellness & Support hub
-or the tab bar's center avatar. Pick a topic (Periods & Cycle, Symptoms &
+Tap Nura in the bottom right corner and just talk, in English or Hindi: Nura
+logs your day, opens any screen, ticks habits and answers out loud, then
+stays in the bottom corner while you use the app.
+
+There's also a private, judgment-free text chat, from the Wellness & Support
+hub or the keyboard button in voice mode. Pick a topic (Periods & Cycle, Symptoms &
 Pain, Hygiene & Care, Mood & PMS, Sex & Intimacy — 18+ gated, Nutrition &
 Wellness, or Other) and it stays scoped to that topic for the whole
 conversation; skip a topic for a general open chat. Past chats are saved

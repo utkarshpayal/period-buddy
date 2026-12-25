@@ -24,7 +24,7 @@ export function StatStrip({ stats, style }: { stats: StripStat[]; style?: StyleP
   return (
     <View
       style={[
-        { flexDirection: "row", backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 14, ...getShadow(colors, isDark) },
+        { flexDirection: "row", backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 14, ...getShadow(colors, isDark) },
         style,
       ]}
     >

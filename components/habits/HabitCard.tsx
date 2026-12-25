@@ -1,3 +1,4 @@
+import { WeekdayLetter } from "../TranslatedText";
 import React, { useEffect } from "react";
 import { Text, View } from "react-native";
 import Animated, {
@@ -20,7 +21,6 @@ import { useTheme } from "../theme";
 import { getShadow, withAlpha } from "../ui-tokens";
 import { resolveHabitColor } from "./habitColor";
 
-const WEEK_LETTERS = ["S", "M", "T", "W", "T", "F", "S"];
 
 /** Seven dots, oldest first, today ringed: how the habit went this week. */
 function WeekDots({ habit, tint }: { habit: Habit; tint: string }) {
@@ -31,7 +31,7 @@ function WeekDots({ habit, tint }: { habit: Habit; tint: string }) {
       {habit.week.map((day, i) => {
         const isToday = i === habit.week!.length - 1;
         const [y, m, d] = day.dateKey.split("-").map(Number);
-        const letter = WEEK_LETTERS[new Date(y, m - 1, d).getDay()];
+        const letter = <WeekdayLetter index={new Date(y, m - 1, d).getDay() + 6} />;
         return (
           <View key={day.dateKey} className="items-center" style={{ gap: 3 }}>
             <Text
@@ -124,7 +124,7 @@ export function HabitCard({
           if (event.nativeEvent.actionName === "remove") onRemove(habit);
         }}
         style={{
-          borderRadius: 22,
+          borderRadius: 24,
           borderCurve: "continuous",
           padding: 16,
           backgroundColor: habit.completed ? withAlpha(tint, isDark ? 0.16 : 0.08) : colors.surface,

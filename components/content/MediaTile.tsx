@@ -176,7 +176,7 @@ export function MediaTile({
         accessibilityRole="button"
         accessibilityLabel={`${isVideo ? "Video" : "Article"}: ${title}. ${meta}`}
         accessibilityHint={isVideo ? "Plays the video" : "Opens the article"}
-        style={{ borderRadius: 24, borderCurve: "continuous", borderWidth: 1, borderColor: colors.border, overflow: "hidden", backgroundColor: colors.surface }}
+        style={{ borderRadius: 24, borderCurve: "continuous", overflow: "hidden", backgroundColor: colors.surface }}
       >
         <MediaCover imageUrl={imageUrl} tone={tone} aspectRatio={featured ? 16 / 9 : 16 / 10} iconSize={featured ? 40 : 28}>
           {isVideo ? <VideoBadges duration={duration} large={featured} /> : null}
@@ -187,7 +187,7 @@ export function MediaTile({
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.3}
-              style={{ color: tone.fg, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body }}
+              style={{ color: tone.fg, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}
             >
               {eyebrow}
             </Text>

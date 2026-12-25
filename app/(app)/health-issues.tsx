@@ -17,7 +17,6 @@ import { AppModalHost } from "../../components/modals/AppModalHost";
 import { useTheme } from "../../components/theme";
 import { LoadingErrorState } from "../../components/LoadingErrorState";
 import { SkeletonBlock } from "../../components/Skeleton";
-import { HEALTH_ISSUE_COLORS } from "../../components/ui-tokens";
 import { useAsyncLoad } from "../../hooks/useAsyncLoad";
 import { healthIssuesApi, type HealthIssue as ApiHealthIssue, type MedicalReview } from "../../lib/api";
 import { ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
@@ -37,12 +36,11 @@ import {
   WellbeingCard,
   WellbeingEmpty,
   WellbeingGlyph,
-  WellbeingIntro,
-  type WellbeingToneKey,
 } from "../../components/wellbeing/WellbeingUI";
 import { MedicalReviewBadge } from "../../components/MedicalReviewBadge";
 import { pickMedicalReview } from "../../lib/medicalReview";
 import { Icon } from "../../components/Icon";
+import { HeroCard } from "../../components/HeroCard";
 import { RichContent } from "../../components/content/RichContent";
 
 // --- BACKEND API LAYER SCHEMAS & CONTRACTS ---
@@ -154,24 +152,6 @@ const PLAIN_LABELS: Record<string, string> = {
 };
 const plainLabel = (label: string) => PLAIN_LABELS[label?.trim()] ?? label;
 
-// Maps an issue's content hex tag to one of the shared wellbeing tones.
-function issueToneKey(issue: Pick<HealthIssue, "color">): WellbeingToneKey {
-  switch (issue.color) {
-    case HEALTH_ISSUE_COLORS.red:
-      return "rose";
-    case HEALTH_ISSUE_COLORS.orange:
-      return "amber";
-    case HEALTH_ISSUE_COLORS.amber:
-      return "gold";
-    case HEALTH_ISSUE_COLORS.pink:
-      return "rose";
-    case HEALTH_ISSUE_COLORS.purple:
-      return "lavender";
-    default:
-      return "mint";
-  }
-}
-
 /** "1. Track…\n2. Note…" → ["Track…", "Note…"]; plain prose stays one item. */
 function guideSteps(guide: string): string[] {
   return guide
@@ -255,7 +235,7 @@ export default function HealthIssues() {
   const selectedIssueData = issues.find(
     (issue) => issue.id === selectedIssueId,
   );
-  const selectedTone = selectedIssueData ? tones[issueToneKey(selectedIssueData)] : tones.mint;
+  const selectedTone = tones.rose;
   const selectedSteps = selectedIssueData ? guideSteps(selectedIssueData.guide) : [];
 
   function handleTriggerDetails(id: string) {
@@ -332,9 +312,7 @@ export default function HealthIssues() {
               </View>
             ) : null}
 
-            <WellbeingIntro
-              icon="medkit-outline"
-              tone={tones.amber}
+            <HeroCard
               title="Know your body"
               body="Plain-language guides to common conditions, and when to see a doctor."
             />
@@ -381,7 +359,7 @@ export default function HealthIssues() {
                     first={index === 0}
                     icon={issue.icon}
                     fallbackIcon="medkit-outline"
-                    tone={tones[issueToneKey(issue)]}
+                    tone={tones.rose}
                     eyebrow={issue.category}
                     title={issue.title}
                     summary={issue.summary}
@@ -455,17 +433,17 @@ export default function HealthIssues() {
                 ) : null}
 
                 {(selectedIssueData.symptoms?.length ?? 0) > 0 ? (
-                  <DetailSection icon="pulse-outline" tone={tones.amber} title="Common symptoms">
+                  <DetailSection icon="pulse-outline" tone={tones.rose} title="Common symptoms">
                     <WellbeingCard style={{ padding: 16 }}>
-                      <BulletList items={selectedIssueData.symptoms!} color={tones.amber.fg} />
+                      <BulletList items={selectedIssueData.symptoms!} color={tones.rose.fg} />
                     </WellbeingCard>
                   </DetailSection>
                 ) : null}
 
                 {(selectedIssueData.causes?.length ?? 0) > 0 ? (
-                  <DetailSection icon="git-branch-outline" tone={tones.lavender} title="Possible causes">
+                  <DetailSection icon="git-branch-outline" tone={tones.rose} title="Possible causes">
                     <WellbeingCard style={{ padding: 16 }}>
-                      <BulletList items={selectedIssueData.causes!} color={tones.lavender.fg} />
+                      <BulletList items={selectedIssueData.causes!} color={tones.rose.fg} />
                     </WellbeingCard>
                   </DetailSection>
                 ) : null}
@@ -477,8 +455,8 @@ export default function HealthIssues() {
                 ) : null}
 
                 {[
-                  { label: "Treatment", icon: "medical-outline", tone: tones.sky, value: selectedIssueData.treatment },
-                  { label: "Prevention", icon: "shield-checkmark-outline", tone: tones.mint, value: selectedIssueData.prevention },
+                  { label: "Treatment", icon: "medical-outline", tone: tones.rose, value: selectedIssueData.treatment },
+                  { label: "Prevention", icon: "shield-checkmark-outline", tone: tones.rose, value: selectedIssueData.prevention },
                 ]
                   .filter((section) => !!section.value)
                   .map((section) => (

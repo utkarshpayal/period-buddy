@@ -1,9 +1,10 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, StatusBar, Switch, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-context";
 import { ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
+import { getShadow } from "../../components/ui-tokens";
 import { useTheme } from "../../components/theme";
 import { alert } from "../../lib/alert";
 import {
@@ -22,6 +23,9 @@ import {
   useScreenPrivacySetting,
 } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
+import { DeleteAccountSheet } from "../../components/DeleteAccountSheet";
+
+const DEVICES_SHOWN = 3;
 
 const PLATFORM_LABEL = { android: "Android phone", ios: "iPhone", web: "Web browser" } as const;
 
@@ -47,6 +51,10 @@ export default function PrivacySettings() {
   const { signOut } = useAuth();
   const router = useRouter();
   const [consents, setConsents] = useState<PrivacyConsents | null>(null);
+  // Profile's "Delete account" link opens the sheet straight away.
+  const { delete: deleteParam } = useLocalSearchParams<{ delete?: string }>();
+  const [deleting, setDeleting] = useState(deleteParam === "1");
+  const [allDevices, setAllDevices] = useState(false);
   const [devices, setDevices] = useState<SignedInDevice[] | null>(null);
   const [savingAi, setSavingAi] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -92,6 +100,10 @@ export default function PrivacySettings() {
       setSavingAi(false);
     }
   };
+
+  // This device first; a long list starts short.
+  const sorted = [...(devices ?? [])].sort((x, y) => Number(y.current) - Number(x.current));
+  const shownDevices = allDevices ? sorted : sorted.slice(0, DEVICES_SHOWN);
 
   const onToggleAi = (granted: boolean) => {
     if (granted) return setAi(true);
@@ -211,7 +223,7 @@ export default function PrivacySettings() {
     },
   ].filter((t): t is Exclude<typeof t, false | null | undefined | ""> => Boolean(t));
 
-  const card = { marginHorizontal: 24, backgroundColor: colors.surface, borderRadius: 20, padding: 16, gap: 12 };
+  const card = { marginHorizontal: 24, backgroundColor: colors.surface, borderRadius: 24, padding: 16, gap: 12, ...getShadow(colors, isDark) };
   const body = { color: colors.foreground, fontSize: 14, lineHeight: 21, fontFamily: fonts.body };
   const muted = { color: colors.mutedText, fontSize: 13, lineHeight: 19, fontFamily: fonts.body };
   const section = (title: string) => <SectionHeader title={title} style={{ marginHorizontal: 24, marginTop: 24 }} />;
@@ -231,7 +243,7 @@ export default function PrivacySettings() {
               { icon: "finger-print-outline" as const, text: "Turn on App lock to keep the app private on a shared phone." },
             ].map((item) => (
               <View key={item.icon} className="flex-row" style={{ gap: 12 }}>
-                <Icon set="ion" name={item.icon} size={18} color={colors.accent} style={{ marginTop: 1 }} />
+                <Icon set="ion" name={item.icon} size={18} color={colors.success} style={{ marginTop: 1 }} />
                 <Text style={[body, { flex: 1 }]}>{item.text}</Text>
               </View>
             ))}
@@ -249,6 +261,7 @@ export default function PrivacySettings() {
               </View>
               {ai ? (
                 <Switch
+                  {...({ activeThumbColor: "#FFFFFF" } as object)}
                   value={ai.allowedNow}
                   disabled={savingAi}
                   onValueChange={onToggleAi}
@@ -307,6 +320,7 @@ export default function PrivacySettings() {
                     <Text style={muted}>{t.detail}</Text>
                   </View>
                   <Switch
+                    {...({ activeThumbColor: "#FFFFFF" } as object)}
                     value={t.value}
                     onValueChange={t.onChange}
                     trackColor={{ true: colors.primary, false: colors.border }}
@@ -349,9 +363,14 @@ export default function PrivacySettings() {
               </View>
               {exporting ? <ActivityIndicator color={colors.primary} /> : <Icon set="feather" name="chevron-right" size={18} color={colors.mutedText} />}
             </TouchableOpacity>
-            <Text style={muted}>
-              To delete your account and data, use Delete account in Profile. Your data is erased for good 30 days after you delete it.
-            </Text>
+            <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={() => setDeleting(true)} className="flex-row items-center" style={{ gap: 12 }}>
+              <Icon set="ion" name="trash-outline" size={20} color={colors.danger} />
+              <View className="flex-1">
+                <Text style={[body, { fontWeight: "700", color: colors.danger }]}>Delete account</Text>
+                <Text style={muted}>Erases your account and everything in it.</Text>
+              </View>
+              <Icon set="feather" name="chevron-right" size={18} color={colors.mutedText} />
+            </TouchableOpacity>
           </View>
 
           {section("Signed-in devices")}
@@ -361,7 +380,7 @@ export default function PrivacySettings() {
             ) : devices.length === 0 ? (
               <Text style={muted}>No other devices.</Text>
             ) : (
-              devices.map((d) => (
+              shownDevices.map((d) => (
                 <View key={d.id} className="flex-row items-center" style={{ gap: 12 }}>
                   <Icon set="ion"
                     name={d.platform === "web" ? "desktop-outline" : "phone-portrait-outline"}
@@ -383,11 +402,17 @@ export default function PrivacySettings() {
                 </View>
               ))
             )}
+            {devices && devices.length > shownDevices.length ? (
+              <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={() => setAllDevices(true)} hitSlop={8}>
+                <Text style={{ color: colors.primaryDark, fontWeight: "700", fontFamily: fonts.body }}>{`Show all ${devices.length} devices`}</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={signOutEverywhere} style={{ paddingTop: 4 }}>
               <Text style={{ color: colors.danger, fontWeight: "700", fontFamily: fonts.body }}>Sign out everywhere</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
+        <DeleteAccountSheet visible={deleting} onClose={() => setDeleting(false)} />
       </SafeAreaView>
     </>
   );

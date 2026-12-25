@@ -1,10 +1,8 @@
 import { Redirect } from "expo-router";
 import React from "react";
 
-// Exists purely so the Tabs navigator in ./_layout.tsx has a real screen to
-// resolve "voice" against — the tab's own tabPress listener always calls
-// e.preventDefault() and routes to /(app)/qa itself (after checking mic
-// permission), so this component normally never actually renders.
+// Not a tab any more: only an old link lands here. It has no tap behind it to
+// ask for the mic, so it goes to the overview, where Nura is in the corner.
 export default function PartnerViewVoiceTab() {
-  return <Redirect href={{ pathname: "/(app)/qa", params: { voiceMode: "1" } }} />;
+  return <Redirect href="/(app)/(partner-view)/overview" />;
 }

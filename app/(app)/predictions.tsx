@@ -92,7 +92,7 @@ export default function Predictions() {
   const stageColors = useMemo<Record<CyclePhase, { solid: string; soft: string }>>(
     () => ({
       period: { solid: colors.rose, soft: colors.roseLight },
-      follicular: { solid: colors.mint, soft: colors.mintLight },
+      follicular: { solid: colors.coral, soft: colors.coralLight },
       ovulation: { solid: colors.lavender, soft: colors.lavenderLight },
       luteal: { solid: colors.gold, soft: colors.goldLight },
     }),
@@ -149,8 +149,6 @@ export default function Predictions() {
 
   const card = {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 24,
     ...getShadow(colors, isDark),
   } as const;
@@ -513,7 +511,7 @@ export default function Predictions() {
                 ].map((s) => (
                   <View key={s.label} style={{ flex: 1, padding: 14, borderRadius: 16, borderCurve: "continuous", backgroundColor: colors.surfaceSoft }}>
                     <Icon set="feather" name={s.icon} size={15} color={colors.mutedText} />
-                    <Text style={{ marginTop: 8, fontSize: 18, fontWeight: "700", color: colors.foreground, fontFamily: fonts.monoSemiBold ?? fonts.mono }}>{s.value}</Text>
+                    <Text style={{ marginTop: 8, fontSize: 18, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}>{s.value}</Text>
                     <Text style={{ marginTop: 1, fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{s.label}</Text>
                   </View>
                 ))}

@@ -1,16 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { alert } from "../lib/alert";
-import { isUrgentQuestion, urgentReplyFor } from "../lib/urgentSafety";
 import {
   ApiError,
   getFriendlyErrorMessage,
   isFeatureLockedError,
   questionAnswerApi,
-  voiceAgentApi,
   type ChatTopicId,
   type LanguageCode,
   type QaChatMessage,
-  type VoiceAgentPendingAction,
 } from "../lib/api";
 import {
   DEFAULT_COMPANION_DISCLAIMER,
@@ -18,7 +15,6 @@ import {
   FALLBACK_HINT,
   isAiConsentRequired,
   isFairUseLimit,
-  isSpokenConfirmation,
   matchLocalAnswer,
   URGENT_SAFETY_SOURCE,
 } from "../lib/qaFallback";
@@ -40,15 +36,6 @@ export interface ChatMessage {
   action?: "privacy" | "retry";
   retryText?: string;
 }
-
-/** The bits of useVoiceChat the conversation needs (passed as a ref: that hook is created after this one). */
-export type QaVoiceBridge = {
-  isVoiceModeOn: () => boolean;
-  getLanguage: () => LanguageCode;
-  setVoiceMode: (on: boolean) => void;
-  captionHeard: (heard: string) => void;
-  replyAloud: (id: string, heard: string, text: string, speakIt?: boolean, urgent?: boolean) => void;
-};
 
 const GREETING: ChatMessage = {
   disclaimer: DEFAULT_COMPANION_DISCLAIMER,
@@ -91,8 +78,8 @@ function toChatMessage(message: QaChatMessage): ChatMessage {
 
 /**
  * Nura AI's conversation (app/(app)/qa.tsx): the message list, the chat
- * session it's saved to, and both send paths — typed questions through the
- * session API, spoken turns through the voice agent.
+ * session it's saved to, and sending through the session API. Spoken turns are
+ * the app-wide voice assistant's (hooks/useVoiceAgent.ts).
  *
  * Guards: one turn at a time (a ref, so a double tap can't start two), no
  * sending while a resumed chat is still loading (it would split the
@@ -101,13 +88,14 @@ function toChatMessage(message: QaChatMessage): ChatMessage {
 export function useQaConversation({
   sessionIdParam,
   initialTopicId,
-  voice,
+  getLanguage,
   onPaywall,
   onQuestionSent,
 }: {
   sessionIdParam?: string;
   initialTopicId: ChatTopicId | null;
-  voice: MutableRefObject<QaVoiceBridge | null>;
+  /** The language picked for this chat. */
+  getLanguage: () => LanguageCode;
   onPaywall: () => void;
   onQuestionSent?: () => void;
 }) {
@@ -123,10 +111,8 @@ export function useQaConversation({
   const sessionIdRef = useRef<string | null>(null);
   const [isLoadingSession, setIsLoadingSession] = useState(Boolean(sessionIdParam));
   const loadingSessionRef = useRef(Boolean(sessionIdParam));
-  const pendingActionRef = useRef<VoiceAgentPendingAction | undefined>(undefined);
-  const languageOf = useCallback((): LanguageCode => voice.current?.getLanguage() ?? "en-IN", [voice]);
-  const callbacksRef = useRef({ onPaywall, onQuestionSent });
-  callbacksRef.current = { onPaywall, onQuestionSent };
+  const callbacksRef = useRef({ onPaywall, onQuestionSent, getLanguage });
+  callbacksRef.current = { onPaywall, onQuestionSent, getLanguage };
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -206,7 +192,7 @@ export function useQaConversation({
 
     if (sessionId) {
       try {
-        const result = await questionAnswerApi.sendSessionMessage(sessionId, question, languageOf());
+        const result = await questionAnswerApi.sendSessionMessage(sessionId, question, callbacksRef.current.getLanguage());
         return companion(result.answer, {
           disclaimer: result.disclaimer ?? DEFAULT_COMPANION_DISCLAIMER,
           personalized: Boolean(result.personalized),
@@ -239,7 +225,7 @@ export function useQaConversation({
     }
     const local = matchLocalAnswer(question);
     return companion(local?.text ?? FALLBACK_HINT, { ...offline, source: local?.source ?? "local_fallback" });
-  }, [languageOf]);
+  }, []);
 
   const runTurn = useCallback(
     async (question: string) => {
@@ -248,12 +234,11 @@ export function useQaConversation({
         const reply = await answer(question);
         if (!mountedRef.current || !reply) return;
         append(reply);
-        voice.current?.replyAloud(reply.id, question, reply.text);
       } finally {
         if (mountedRef.current) setTyping(false);
       }
     },
-    [answer, append, setTyping, voice],
+    [answer, append, setTyping],
   );
 
   /** A typed (or tapped) question. False when it couldn't be sent right now. */
@@ -279,71 +264,6 @@ export function useQaConversation({
     [runTurn, updateChatLog],
   );
 
-  /**
-   * Voice mode's action-capable path: transcripts go to the backend voice
-   * agent instead of the Q&A endpoint, so a spoken "log today's entry" can be
-   * gathered and saved through a short back-and-forth.
-   */
-  const sendVoiceTurn = useCallback(
-    async (transcript: string) => {
-      const heard = transcript.trim();
-      if (!heard || typingRef.current || loadingSessionRef.current) return;
-      const history = chatLogRef.current
-        .filter((m) => !m.id.startsWith("init_"))
-        .slice(-8)
-        .map((m) => ({ role: m.sender === "user" ? ("user" as const) : ("assistant" as const), text: m.text }));
-      append({ id: messageId("u"), sender: "user", text: heard, time: formatTime(new Date()) });
-      voice.current?.captionHeard(heard);
-      setTyping(true);
-
-      try {
-        const pending = pendingActionRef.current;
-        const confirming = Boolean(pending) && isSpokenConfirmation(heard);
-        const reply = await voiceAgentApi.converse(heard, languageOf(), pending, confirming, history);
-        if (!mountedRef.current) return;
-
-        let text: string;
-        if (reply.type === "action_proposal") {
-          text = reply.followUpQuestion ?? "Can you tell me a bit more?";
-          pendingActionRef.current = { action: reply.action, payload: reply.payload };
-        } else if (reply.type === "action_confirm") {
-          text = reply.confirmationText;
-          pendingActionRef.current = { action: reply.action, payload: reply.payload };
-        } else {
-          text = reply.text;
-          pendingActionRef.current = undefined;
-        }
-        // Red flag: the backend's flag, or the same patterns on what was said.
-        const urgent = (reply.type === "answer" && reply.urgent === true) || isUrgentQuestion(heard);
-        const message = companion(text, urgent ? { source: URGENT_SAFETY_SOURCE } : {});
-        append(message);
-        voice.current?.replyAloud(message.id, heard, message.text, true, urgent);
-      } catch (error) {
-        if (!mountedRef.current) return;
-        if (isFeatureLockedError(error)) {
-          voice.current?.setVoiceMode(false);
-          callbacksRef.current.onPaywall();
-        } else if (isAiConsentRequired(error)) {
-          // The overlay can't link anywhere: leave it so the message (and its link) shows.
-          voice.current?.setVoiceMode(false);
-          append(companion(CONSENT_TEXT, { action: "privacy" }));
-        } else if (isUrgentQuestion(heard)) {
-          // Offline or failed, but it sounds like an emergency: say so anyway.
-          const message = companion(urgentReplyFor(heard), { source: URGENT_SAFETY_SOURCE });
-          append(message);
-          voice.current?.replyAloud(message.id, heard, message.text, true, true);
-        } else {
-          const message = companion(getFriendlyErrorMessage(error) || "Sorry, I couldn't process that just now.");
-          append(message);
-          voice.current?.replyAloud(message.id, heard, message.text);
-        }
-      } finally {
-        if (mountedRef.current) setTyping(false);
-      }
-    },
-    [append, languageOf, setTyping, voice],
-  );
-
   return {
     chatLog,
     isCompanionTyping,
@@ -351,7 +271,6 @@ export function useQaConversation({
     activeTopicId,
     setActiveTopicId,
     sendQuestion,
-    sendVoiceTurn,
     retry,
   };
 }

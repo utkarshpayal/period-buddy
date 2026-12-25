@@ -15,8 +15,9 @@ import { OverviewHeader } from "../../../components/partner-view/OverviewHeader"
 import { formatDateKey } from "../../../components/partner-view/dateLabel";
 import { SkeletonBlock, SkeletonCard } from "../../../components/Skeleton";
 import { useTheme } from "../../../components/theme";
-import { MOOD_OPTIONS, getHeroGradient, getShadow, getScreenGradient, withAlpha } from "../../../components/ui-tokens";
-import { GradientCard } from "../../../components/GradientCard";
+import { MOOD_OPTIONS, getShadow, getScreenGradient, withAlpha } from "../../../components/ui-tokens";
+import { compactRange } from "../../../lib/format";
+import { CycleCard } from "../../../components/CycleCard";
 import { ListGroup, ListRow } from "../../../components/ListGroup";
 import { SectionHeader } from "../../../components/ScreenHeader";
 import { flowOptions, symptomOptions } from "../../../components/logOptions";
@@ -142,13 +143,11 @@ export default function PartnerViewOverview() {
   );
   const nothingShared = !isLoading && !hasCycle && !hasAlerts && !hasSymptoms && !hasIntimacy;
   const unreadCount = notifications.filter((n) => !n.isRead).length;
-  const isConnected = profile?.isConnected ?? false;
   // Null until the owner's name is known.
   const partnerName = partnerDisplayName(profile);
 
   const cycle = data?.cycle;
   const phase = cycle?.currentPhase ? PARTNER_PHASE_COPY[cycle.currentPhase] : undefined;
-  const heroGradient = getHeroGradient(colors, isDark);
   const tip = data?.careSuggestions?.suggestions?.[0];
   // The first suggestion is "How to help today"; the list shows the rest.
   const moreSuggestions = data?.careSuggestions?.suggestions?.slice(1) ?? [];
@@ -169,14 +168,15 @@ export default function PartnerViewOverview() {
       <SafeAreaView className="flex-1">
         <OverviewHeader
           firstName={user?.firstName}
-          subtitle={isConnected && firstName ? `Here's how ${firstName} is doing` : "Read-only · shared with you"}
+          photo={user?.profilePicture}
+          onOpenProfile={() => router.navigate("/(app)/(partner-view)/account")}
           streakCount={data?.streak?.count}
           unreadCount={unreadCount}
           onOpenNotifications={() => router.push("/(app)/notifications")}
         />
 
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 140 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 176 }}
           refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
           showsVerticalScrollIndicator={false}
         >
@@ -203,60 +203,34 @@ export default function PartnerViewOverview() {
             <>
               {/* Cycle: the first thing a partner opens this for */}
               {hasCycle && cycle ? (
-                <GradientCard colors={heroGradient} style={{ padding: 22 }} containerStyle={{ marginBottom: 18 }}>
-                  <View className="flex-row items-center justify-between" style={{ gap: 10 }}>
-                    <Text numberOfLines={1} style={{ flexShrink: 1, color: "rgba(255,255,255,0.85)", fontSize: 12, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase", fontFamily: fonts.body }}>
-                      {`${firstName ?? "Cycle"} · Day ${cycle.currentCycleDay ?? "–"}`}
-                    </Text>
-                    {phase ? (
-                      <View style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)" }}>
-                        <Text style={{ color: "#FFFFFF", fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>{phase.medical}</Text>
-                      </View>
-                    ) : null}
-                  </View>
-                  <Text maxFontSizeMultiplier={1.3} style={{ color: "#FFFFFF", fontSize: 28, lineHeight: 34, fontWeight: "800", letterSpacing: -0.6, marginTop: 8, fontFamily: fonts.heading }}>
-                    {phase?.title ?? cycle.currentPhase ?? "Cycle"}
-                  </Text>
-                  {phase ? (
-                    <Text style={{ color: "rgba(255,255,255,0.92)", fontSize: 14, lineHeight: 20, marginTop: 4, fontFamily: fonts.body }}>{phase.note}</Text>
-                  ) : null}
-
-                  {(typeof cycle.nextPeriodDaysAway === "number" || cycle.fertileWindowRange) ? (
-                    <View className="flex-row" style={{ gap: 10, marginTop: 18 }}>
-                      {typeof cycle.nextPeriodDaysAway === "number" ? (
-                        <View style={{ flex: 1, padding: 12, borderRadius: 16, borderCurve: "continuous", backgroundColor: "rgba(255,255,255,0.16)" }}>
-                          <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11.5, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6, fontFamily: fonts.body }}>Next period</Text>
-                          <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", marginTop: 4, fontFamily: fonts.heading }}>
-                            {inDays(cycle.nextPeriodDaysAway)}
-                          </Text>
-                          {cycle.nextPeriodDate ? (
-                            <Text numberOfLines={1} style={{ color: "rgba(255,255,255,0.85)", fontSize: 13, marginTop: 1, fontFamily: fonts.body }}>{cycle.nextPeriodDate}</Text>
-                          ) : null}
-                        </View>
-                      ) : null}
-                      {cycle.fertileWindowRange ? (
-                        <View style={{ flex: 1, padding: 12, borderRadius: 16, borderCurve: "continuous", backgroundColor: "rgba(255,255,255,0.16)" }}>
-                          <Text style={{ color: "rgba(255,255,255,0.8)", fontSize: 11.5, fontWeight: "700", textTransform: "uppercase", letterSpacing: 0.6, fontFamily: fonts.body }}>Fertile window</Text>
-                          <Text numberOfLines={1} style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "800", marginTop: 4, fontFamily: fonts.heading }}>
-                            {cycle.fertileWindowRange}
-                          </Text>
-                          {typeof cycle.ovulationDaysAway === "number" ? (
-                            <Text numberOfLines={1} style={{ color: "rgba(255,255,255,0.85)", fontSize: 13, marginTop: 1, fontFamily: fonts.body }}>
-                              {`Ovulation ${inDays(cycle.ovulationDaysAway)}`}
-                            </Text>
-                          ) : null}
-                        </View>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </GradientCard>
+                <CycleCard
+                  style={{ marginHorizontal: 0, marginBottom: 18 }}
+                  day={cycle.currentCycleDay ?? undefined}
+                  // The shared data has no cycle length; day + days left is the same number.
+                  cycleLength={(cycle.currentCycleDay ?? 1) + Math.max(0, cycle.nextPeriodDaysAway ?? 0) - 1}
+                  title={phase?.title ?? cycle.currentPhase ?? "Cycle"}
+                  subtitle={[firstName, phase?.medical].filter(Boolean).join(" · ")}
+                  facts={[
+                    ...(typeof cycle.nextPeriodDaysAway === "number"
+                      ? [{ label: "Next period", value: inDays(cycle.nextPeriodDaysAway).replace(/^./, (c) => c.toUpperCase()), detail: cycle.nextPeriodDate }]
+                      : []),
+                    ...(cycle.fertileWindowRange
+                      ? [{
+                          label: "Fertile window",
+                          value: compactRange(cycle.fertileWindowRange),
+                          detail: typeof cycle.ovulationDaysAway === "number" ? `Ovulation ${inDays(cycle.ovulationDaysAway)}` : undefined,
+                        }]
+                      : []),
+                  ]}
+                  footnote={phase?.note}
+                />
               ) : null}
 
               {/* Today's tip */}
               {tip ? (
                 <View style={{ ...card, padding: 18, marginBottom: 22, flexDirection: "row", gap: 14 }}>
-                  <View style={{ width: 42, height: 42, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.goldLight }}>
-                    <Icon set="ion" name="bulb-outline" size={20} color={colors.gold} />
+                  <View style={{ width: 42, height: 42, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryLight }}>
+                    <Icon set="ion" name="bulb-outline" size={20} color={colors.primaryDark} />
                   </View>
                   <View className="flex-1" style={{ minWidth: 0 }}>
                     <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: "700", fontFamily: fonts.heading }}>How to help today</Text>
@@ -349,7 +323,7 @@ export default function PartnerViewOverview() {
                     {(showAllCare ? moreSuggestions : []).map((suggestion, idx) => (
                       <View key={idx} style={{ ...card, padding: 16 }}>
                         <View style={{ alignSelf: "flex-start", paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: colors.primaryLight }}>
-                          <Text style={{ color: colors.primaryDark, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", fontFamily: fonts.body }}>
+                          <Text style={{ color: colors.primaryDark, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                             {suggestion.category}
                           </Text>
                         </View>
@@ -409,8 +383,8 @@ export default function PartnerViewOverview() {
                   <ListGroup>
                     <ListRow
                       icon="medkit-outline"
-                      iconColor={colors.success}
-                      iconBg={colors.successLight}
+                      iconColor={colors.primary}
+                      iconBg={colors.primaryLight}
                       title="Talk to a gynaecologist"
                       description="Book your own video consultation"
                       onPress={() => router.push("/(app)/consultation")}

@@ -1,17 +1,16 @@
-import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   Platform,
   ScrollView,
   StatusBar,
+  StyleSheet,
   Text,
   View,
 } from "react-native";
 import Pressable from "../PressableFeedback";
-import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, ZoomIn } from "react-native-reanimated";
+import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle } from "react-native-svg";
 import { getFriendlyErrorMessage } from "../../lib/api";
 import { requestNotificationPermissionAsync } from "../../lib/notifications";
 import { secureGetItem, secureRemoveItem, secureSetItem } from "../../lib/secureStorage";
@@ -34,7 +33,12 @@ import { useTheme } from "../theme";
 import { BirthdayInput } from "../BirthdayInput";
 import { Chip, MonthCalendar, NumberStepper, OptionCard, PrimaryButton, ProgressBar, TextButton } from "./parts";
 import { KeyboardAwareScrollView, KeyboardStickyView } from "react-native-keyboard-controller";
+import { CycleWheel } from "../CycleWheel";
+import { GradientCard } from "../GradientCard";
 import { Icon } from "../Icon";
+import { LanguageToggle } from "../LanguageToggle";
+import { NuraMark } from "../NuraMark";
+import { getHeroGradient, getShadow } from "../ui-tokens";
 import { motion } from "../motion";
 import { router } from "expo-router";
 
@@ -61,9 +65,6 @@ type OnboardingFlowProps = {
 // and photo are intentionally not asked here (Profile → Edit profile).
 const STEPS = ["goals", "lastPeriod", "periodLength", "cycleLength", "birthday"] as const;
 type StepId = (typeof STEPS)[number] | "ready";
-
-// The onboarding bonus the backend grants on first completion
-// (PROFILE_COMPLETE_BONUS in authController.js).
 
 export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: OnboardingFlowProps) {
   const { colors, fonts, isDark } = useTheme();
@@ -218,16 +219,17 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: colors.surface,
+                ...getShadow(colors, isDark),
                 opacity: pressed ? 0.6 : 1,
               })}
             >
               <Icon set="ion" name="chevron-back" size={20} color={colors.foreground} />
             </Pressable>
           ) : (
-            <View style={{ width: 38 }} />
+            <NuraMark size={30} />
           )}
-          <ProgressBar progress={stepId === "ready" ? 1 : (draft.stepIndex + 1) / (STEPS.length + 1)} />
-          <View style={{ width: 38 }} />
+          <ProgressBar step={stepId === "ready" ? STEPS.length : draft.stepIndex} total={STEPS.length} />
+          <LanguageToggle />
         </View>
 
         <KeyboardAwareScrollView
@@ -271,6 +273,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
               <>
                 <StepTitle
                   title="When did your last period start?"
+                  subtitle="Tap the first day. A close guess is fine."
                 />
                 <MonthCalendar
                   selectedKey={draft.lastPeriodStartDate}
@@ -312,7 +315,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
 
             {stepId === "periodLength" ? (
               <>
-                <StepTitle title="How many days does your period usually last?" />
+                <StepTitle title="How many days does your period usually last?" subtitle="Count from the first day of bleeding to the last." />
                 <View style={{ marginTop: 16 }}>
                   <NumberStepper
                     value={draft.periodLength}
@@ -320,6 +323,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
                     max={PERIOD_LENGTH_RANGE.max}
                     unit={draft.periodLength === 1 ? "day" : "days"}
                     quickPicks={[3, 4, 5, 6, 7]}
+                    wheel={{ days: 28, periodDays: draft.periodLength }}
                     onChange={(value) => update({ periodLength: value })}
                   />
                 </View>
@@ -330,6 +334,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
               <>
                 <StepTitle
                   title="How long is your cycle?"
+                  subtitle="From the first day of one period to the first day of the next."
                 />
                 <View style={{ marginTop: 16 }}>
                   <NumberStepper
@@ -338,6 +343,7 @@ export function OnboardingFlow({ userId, firstName, onSubmit, onFinish }: Onboar
                     max={CYCLE_LENGTH_RANGE.max}
                     unit="days"
                     quickPicks={[26, 28, 30, 32, 35]}
+                    wheel={{ days: draft.cycleLength, periodDays: draft.periodLength }}
                     onChange={(value) => update({ cycleLength: value })}
                   />
                 </View>
@@ -452,110 +458,59 @@ type ReadyStepProps = {
 };
 
 function ReadyStep({ name, lastPeriodStartDate, cycleLength, periodLength, isEstimate }: ReadyStepProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const { date, daysAway } = estimateNextPeriod(lastPeriodStartDate, cycleLength);
   const cycleDay = currentCycleDay(lastPeriodStartDate, cycleLength);
 
-  const size = 168;
-  const stroke = 14;
-  const radius = (size - stroke) / 2;
-  const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(1, cycleDay / cycleLength);
-
-  const nextLabel = date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" });
-  const awayLabel = daysAway === 0 ? "Expected today" : daysAway === 1 ? "Tomorrow" : `In ${daysAway} days`;
+  const nextLabel = date.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "long" });
 
   return (
-    <View style={{ alignItems: "center" }}>
-      <Animated.View entering={ZoomIn.duration(420)} style={{ width: size, height: size, marginTop: 4 }}>
-        <Svg width={size} height={size}>
-          <Circle cx={size / 2} cy={size / 2} r={radius} stroke={colors.track} strokeWidth={stroke} fill="none" />
-          <Circle
-            cx={size / 2}
-            cy={size / 2}
-            r={radius}
-            stroke={colors.primary}
-            strokeWidth={stroke}
-            strokeLinecap="round"
-            fill="none"
-            strokeDasharray={`${circumference} ${circumference}`}
-            strokeDashoffset={circumference * (1 - progress)}
-            transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          />
-        </Svg>
-        <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: colors.mutedText, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>CYCLE DAY</Text>
-          <Text style={{ color: colors.foreground, fontSize: 44, lineHeight: 50, fontWeight: "800", fontFamily: fonts.heading }}>
-            {cycleDay}
-          </Text>
-        </View>
+    <View>
+      <Animated.View entering={FadeInDown.duration(motion.duration.slow)}>
+        <StepTitle
+          title={name ? `You're all set, ${name}` : "You're all set"}
+          subtitle="Here's your first prediction. It gets sharper every time you log."
+        />
       </Animated.View>
 
-      <Animated.View entering={FadeInDown.delay(120).duration(motion.duration.slow)} style={{ alignItems: "center", marginTop: 22 }}>
-        <Text
-          accessibilityRole="header"
-          style={{ color: colors.foreground, fontSize: 27, lineHeight: 34, fontWeight: "800", letterSpacing: -0.7, textAlign: "center", fontFamily: fonts.heading }}
-        >
-          {name ? `You're all set, ${name}` : "You're all set"}
-        </Text>
-        <Text style={{ color: colors.mutedText, fontSize: 15, lineHeight: 22, textAlign: "center", marginTop: 6, fontFamily: fonts.body }}>
-          Here&apos;s your first prediction. It gets sharper every time you log.
-        </Text>
+      <Animated.View entering={FadeInDown.delay(120).duration(motion.duration.slow)}>
+        <GradientCard colors={getHeroGradient(colors, isDark)} style={{ alignItems: "center", paddingHorizontal: 20, paddingTop: 24, paddingBottom: 20 }}>
+          <CycleWheel days={cycleLength} periodDays={periodLength} today={cycleDay} size={216} onBerry>
+            <Text style={{ color: "rgba(255,255,255,0.76)", fontSize: 14, fontWeight: "500", fontFamily: fonts.body }}>
+              {daysAway === 0 ? "Period expected" : "Period in"}
+            </Text>
+            <Text style={{ color: "#FFFFFF", fontSize: 34, lineHeight: 42, fontWeight: "800", letterSpacing: -1.2, fontFamily: fonts.heading }}>
+              {daysAway === 0 ? "Today" : daysAway === 1 ? "1 day" : `${daysAway} days`}
+            </Text>
+            <Text style={{ color: "rgba(255,255,255,0.76)", fontSize: 13, fontWeight: "500", fontFamily: fonts.body }}>{`Cycle day ${cycleDay}`}</Text>
+          </CycleWheel>
+          <View style={{ alignSelf: "stretch", height: StyleSheet.hairlineWidth, backgroundColor: "rgba(255,255,255,0.24)", marginTop: 20, marginBottom: 16 }} />
+          <View style={{ alignSelf: "stretch", flexDirection: "row", gap: 16 }}>
+            <Stat label={isEstimate ? "Next period (estimate)" : "Next period"} value={nextLabel} />
+            <Stat label="Your cycle" value={`${cycleLength} days`} />
+          </View>
+        </GradientCard>
       </Animated.View>
 
-      <Animated.View entering={FadeInDown.delay(220).duration(motion.duration.slow)} style={{ alignSelf: "stretch", marginTop: 24, gap: 12 }}>
-        <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", padding: 18, borderWidth: 1, borderColor: colors.border }}>
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-            <Text style={{ color: colors.mutedText, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>
-              {isEstimate ? "Next period (estimate)" : "Next period"}
-            </Text>
-            <View style={{ backgroundColor: colors.primaryLight, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ color: colors.primaryDark, fontSize: 13, fontWeight: "800", fontFamily: fonts.body }}>{awayLabel}</Text>
-            </View>
-          </View>
-          <Text style={{ color: colors.foreground, fontSize: 22, fontWeight: "800", marginTop: 6, fontFamily: fonts.heading }}>
-            {nextLabel}
-          </Text>
-          <View style={{ flexDirection: "row", gap: 16, marginTop: 12 }}>
-            <Stat icon="water-outline" label={`${periodLength}-day period`} />
-            <Stat icon="sync-outline" label={`${cycleLength}-day cycle`} />
-          </View>
-        </View>
-
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 12,
-            backgroundColor: colors.surface,
-            borderRadius: 22, borderCurve: "continuous",
-            padding: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-          }}
-        >
-          <View style={{ width: 40, height: 40, borderRadius: 14, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.secondaryLight }}>
-            <Icon set="ion" name="notifications-outline" size={19} color={colors.info} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: colors.foreground, fontSize: 14.5, fontWeight: "800", fontFamily: fonts.body }}>Gentle reminders</Text>
-            <Text style={{ color: colors.mutedText, fontSize: 13, lineHeight: 17, marginTop: 2, fontFamily: fonts.body }}>
-              We&apos;ll give you a heads-up 2 days before your period starts.
-            </Text>
-          </View>
-        </View>
-
+      <Animated.View
+        entering={FadeInDown.delay(220).duration(motion.duration.slow)}
+        style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 20, paddingHorizontal: 4 }}
+      >
+        <Icon set="ion" name="notifications-outline" size={20} color={colors.primary} />
+        <Text style={{ flex: 1, color: colors.mutedText, fontSize: 14, lineHeight: 20, fontFamily: fonts.body }}>
+          We&apos;ll give you a heads-up 2 days before your period starts.
+        </Text>
       </Animated.View>
     </View>
   );
 }
 
-function Stat({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
-  const { colors, fonts } = useTheme();
+function Stat({ label, value }: { label: string; value: string }) {
+  const { fonts } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-      <Icon set="ion" name={icon} size={14} color={colors.primary} />
-      <Text style={{ color: colors.foreground, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>{label}</Text>
+    <View style={{ flex: 1 }}>
+      <Text style={{ color: "rgba(255,255,255,0.76)", fontSize: 13, fontFamily: fonts.body }}>{label}</Text>
+      <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "700", marginTop: 3, fontFamily: fonts.heading }}>{value}</Text>
     </View>
   );
 }

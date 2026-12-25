@@ -1,10 +1,8 @@
 import { useIsFocused } from "@react-navigation/native";
-import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
   FlatList,
-  Image,
   StatusBar,
   Text,
   useWindowDimensions,
@@ -13,56 +11,53 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import Pressable from "../components/PressableFeedback";
-import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../components/auth-context";
 import { Loader } from "../components/Loader";
 import { peekGoogleRedirectResult } from "../lib/googleWebAuth";
-import { ThemeToggle, useTheme, type ThemeColors } from "../components/theme";
-import { getScreenGradient, getShadow } from "../components/ui-tokens";
+import { useTheme } from "../components/theme";
 import { useContentWidth } from "../lib/layout";
 import { Button } from "../components/Button";
 import { Icon } from "../components/Icon";
+import { LanguageToggle } from "../components/LanguageToggle";
+import { NuraMark } from "../components/NuraMark";
+import { WelcomeArt } from "../components/WelcomeArt";
 
 type Slide = {
   key: string;
-  eyebrow: string;
   title: string;
   body: string;
-  art: "brand" | "predict" | "care";
 };
 
 const SLIDES: Slide[] = [
   {
     key: "brand",
-    eyebrow: "Private by design",
-    title: "Cycle care that\nfeels like you",
-    body: "Private, judgment-free tracking, built around how your body works.",
-    art: "brand",
+    title: "Your cycle,\nfinally clear",
+    body: "Private period tracking, built around how your body works.",
   },
   {
     key: "predict",
-    eyebrow: "Smart predictions",
-    title: "Know what's\ncoming next",
-    body: "Period, fertile window and mood predictions that learn as you log.",
-    art: "predict",
+    title: "Know what's coming next",
+    body: "Period and fertile day predictions that learn as you log.",
   },
   {
     key: "care",
-    eyebrow: "Care, anytime",
-    title: "Support whenever\nyou need it",
-    body: "Ask Nura AI, talk to doctors and build healthy habits, all in one place.",
-    art: "care",
+    title: "Real answers, day or night",
+    body: "Ask Nura AI anytime, or see a gynaecologist from home.",
   },
 ];
 
+/** The welcome screen is berry in both themes, like the website's hero cards. */
+const BERRY = "#2B0A1C";
+
 /** How long each slide stays before the pager moves on by itself. */
-const AUTO_ADVANCE_MS = 4000;
+const AUTO_ADVANCE_MS = 5000;
 
 export default function Index() {
   const router = useRouter();
   const { isAuthenticated, user } = useAuth();
-  const { colors, fonts, isDark } = useTheme();
+  const { fonts } = useTheme();
   const { height } = useWindowDimensions();
   // Short phones: tighter spacing and a smaller title rather than clipped text.
   const compact = height < 720;
@@ -71,8 +66,11 @@ export default function Index() {
   // The pager's real height, so every slide fills it and centres its content
   // (a horizontal list doesn't stretch its items to its height on web).
   const [pagerHeight, setPagerHeight] = useState(0);
+  // The tallest slide's text; the picture gets everything above it.
+  const [textHeight, setTextHeight] = useState(0);
+  // The pager's position in slides (0–2), which drives the picture.
+  const progress = useSharedValue(0);
   const contentWidth = useContentWidth();
-  const screenGradient = getScreenGradient(colors, isDark) as [string, string, string];
   const listRef = useRef<FlatList<Slide>>(null);
   // Auto-advance pauses while the person drags, while another screen
   // (signup/login) sits on top, and never runs with reduced motion on.
@@ -80,8 +78,8 @@ export default function Index() {
   const reduceMotion = useReducedMotion();
   const isFocused = useIsFocused();
 
-  // A fresh timer per slide: a manual swipe restarts the 4s count, and the
-  // dots stay in sync because they follow the scroll position, not the timer.
+  // A fresh timer per slide: a manual swipe restarts the count, and the
+  // bars stay in sync because they follow the scroll position, not the timer.
   useEffect(() => {
     if (reduceMotion || dragging || !isFocused || isAuthenticated) return;
     const timer = setTimeout(() => {
@@ -121,9 +119,10 @@ export default function Index() {
     return () => clearTimeout(timer);
   }, [googleReturn, isAuthenticated, router]);
 
-  // onScroll (not onMomentumScrollEnd) so the dots follow the swipe live.
+  // onScroll (not onMomentumScrollEnd) so the picture and bars follow the swipe live.
   function onScroll(event: NativeSyntheticEvent<NativeScrollEvent>) {
-    const raw = Math.round(event.nativeEvent.contentOffset.x / contentWidth);
+    progress.value = event.nativeEvent.contentOffset.x / contentWidth;
+    const raw = Math.round(progress.value);
     const next = Math.max(0, Math.min(SLIDES.length - 1, raw));
     setIndex((current) => (current === next ? current : next));
   }
@@ -137,25 +136,28 @@ export default function Index() {
     return <Loader fullscreen label="Getting things ready…" />;
   }
 
+  const playing = !reduceMotion && !dragging && isFocused;
 
   return (
-    <LinearGradient colors={screenGradient} className="flex-1">
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor="transparent" translucent />
+    <View style={{ flex: 1, backgroundColor: BERRY }}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
       <SafeAreaView className="flex-1" style={{ alignItems: "center" }}>
         <View style={{ width: contentWidth, flex: 1 }}>
-          <View className="flex-row justify-between items-center" style={{ paddingHorizontal: 24, paddingVertical: 12 }}>
-            <View className="flex-row items-center" style={{ gap: 8 }}>
-              <Image
-                source={require("../assets/images/brand/logo-mark.png")}
-                resizeMode="contain"
-                style={{ width: 30, height: 30, borderRadius: 9 }}
-              />
-              <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "800", fontFamily: fonts.heading }}>Nura</Text>
+          <View className="flex-row items-center" style={{ paddingHorizontal: 28, paddingVertical: 10, gap: 9 }}>
+            <NuraMark size={28} onBerry />
+            <Text style={{ color: "#FFFFFF", fontSize: 20, fontWeight: "700", letterSpacing: -0.6, fontFamily: fonts.heading }}>Nura</Text>
+            <View style={{ marginLeft: "auto" }}>
+              <LanguageToggle onBerry />
             </View>
-            <ThemeToggle />
+            <Button label="Log in" variant="lightGhost" size="sm" onPress={() => router.push("/(tabs)/login")} style={{ marginLeft: 4, marginRight: -12 }} />
           </View>
 
           <View style={{ flex: 1 }} onLayout={(e) => setPagerHeight(e.nativeEvent.layout.height)}>
+          {pagerHeight && textHeight ? (
+            <View style={{ position: "absolute", top: 0, left: 0 }}>
+              <WelcomeArt progress={progress} index={index} width={contentWidth} height={pagerHeight - textHeight} />
+            </View>
+          ) : null}
           <FlatList
             ref={listRef}
             data={SLIDES}
@@ -167,164 +169,86 @@ export default function Index() {
             onScroll={onScroll}
             onScrollBeginDrag={() => setDragging(true)}
             onScrollEndDrag={() => setDragging(false)}
-            scrollEventThrottle={32}
+            scrollEventThrottle={16}
             getItemLayout={(_, i) => ({ index: i, length: contentWidth, offset: contentWidth * i })}
             style={{ height: pagerHeight || undefined }}
             renderItem={({ item }) => (
-              <View style={{ width: contentWidth, height: pagerHeight || undefined, paddingHorizontal: 28, alignItems: "center", justifyContent: "center" }}>
-                <View style={{ marginBottom: compact ? 22 : 30 }}>
-                  <SlideArt art={item.art} colors={colors} isDark={isDark} />
-                </View>
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={{
-                    color: colors.primary,
-                    fontSize: 12,
-                    fontWeight: "800",
-                    letterSpacing: 1.2,
-                    textTransform: "uppercase",
-                    marginBottom: 10,
-                    fontFamily: fonts.body,
-                  }}
-                >
-                  {item.eyebrow}
-                </Text>
+              <View style={{ width: contentWidth, height: pagerHeight || undefined, paddingHorizontal: 28, justifyContent: "flex-end" }}>
+                <View onLayout={(e) => { const h = e.nativeEvent.layout.height; setTextHeight((tallest) => Math.max(tallest, h)); }}>
                 <Text
                   accessibilityRole="header"
-                  maxFontSizeMultiplier={1.3}
+                  maxFontSizeMultiplier={1.2}
                   style={{
-                    color: colors.foreground,
-                    fontSize: compact ? 26 : 29,
-                    lineHeight: compact ? 32 : 36,
-                    fontWeight: "800",
-                    letterSpacing: -0.5,
-                    textAlign: "center",
+                    color: "#FFFFFF",
+                    fontSize: compact ? 32 : 40,
+                    lineHeight: compact ? 37 : 45,
+                    fontWeight: "700",
+                    letterSpacing: compact ? -1.3 : -1.8,
+                    maxWidth: 340,
                     fontFamily: fonts.heading,
                   }}
                 >
                   {item.title}
                 </Text>
                 <Text
-                  textBreakStrategy="balanced"
-                  style={{
-                    // mutedText is 4.4:1 on this screen's pink middle band; the
-                    // foreground at 80% keeps the softer look above 4.5:1.
-                    color: colors.foreground,
-                    opacity: 0.8,
-                    fontSize: 15.5,
-                    lineHeight: 23,
-                    textAlign: "center",
-                    marginTop: 12,
-                    maxWidth: 320,
-                    fontFamily: fonts.body,
-                  }}
+                  maxFontSizeMultiplier={1.3}
+                  style={{ color: "#FFFFFF", opacity: 0.74, fontSize: 16, lineHeight: 24, marginTop: 12, marginBottom: compact ? 18 : 26, maxWidth: 330, fontFamily: fonts.body }}
                 >
                   {item.body}
                 </Text>
+                </View>
               </View>
             )}
           />
           </View>
 
-          <View style={{ paddingHorizontal: 24, paddingBottom: 12 }}>
+          <View style={{ paddingHorizontal: 28, paddingBottom: 12 }}>
             <View
               accessible
               accessibilityLabel={`Slide ${index + 1} of ${SLIDES.length}`}
-              className="flex-row justify-center"
-              style={{ gap: 6, marginBottom: 26 }}
+              className="flex-row"
+              style={{ gap: 6, marginBottom: compact ? 20 : 28 }}
             >
               {SLIDES.map((slide, i) => (
-                <Dot key={slide.key} active={i === index} colors={colors} />
+                <Bar key={slide.key} state={i < index ? "done" : i === index ? "now" : "next"} playing={playing} />
               ))}
             </View>
 
-            <Button label="Get started" iconRight="arrow-forward" onPress={() => router.push("/(tabs)/signup")} fullWidth />
-            <Button
-              label="I already have an account"
-              variant="ghost"
-              size="md"
-              onPress={() => router.push("/(tabs)/login")}
-              style={{ marginTop: 8, alignSelf: "center" }}
-            />
-
+            <Button label="Get started" variant="light" iconRight="arrow-forward" onPress={() => router.push("/(tabs)/signup")} fullWidth />
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push("/(tabs)/partner-connect")}
               hitSlop={8}
               className="flex-row justify-center items-center"
-              style={({ pressed }) => ({ paddingVertical: 6, opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({ marginTop: 10, paddingVertical: 10, opacity: pressed ? 0.6 : 1 })}
             >
-              <Icon set="ion" name="heart-outline" size={14} color={colors.mutedText} style={{ marginRight: 5 }} />
-              <Text style={{ color: colors.mutedText, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>
+              <Icon set="ion" name="heart-outline" size={14} color="rgba(255,255,255,0.7)" style={{ marginRight: 5 }} />
+              <Text style={{ color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                 Joining a partner? Use your invite code
               </Text>
             </Pressable>
           </View>
         </View>
       </SafeAreaView>
-    </LinearGradient>
+    </View>
   );
 }
 
-function Dot({ active, colors }: { active: boolean; colors: ThemeColors }) {
-  const style = useAnimatedStyle(
-    () => ({
-      width: withTiming(active ? 22 : 7, { duration: 220 }),
-      // Inactive dots used `border`, which all but vanished on the pink band (1.1:1); this is ≥3:1 in both themes.
-      backgroundColor: active ? colors.primary : colors.mutedText,
-      opacity: active ? 1 : 0.8,
-    }),
-    [active, colors.primary, colors.mutedText],
-  );
-  return <Animated.View style={[{ height: 7, borderRadius: 4 }, style]} />;
-}
-
-/**
- * A slide's artwork: one icon (or the logo mark) in a white disc, inside a
- * soft tinted halo. Deliberately small, so the headline carries the slide.
- */
-function SlideArt({ art, colors, isDark }: { art: Slide["art"]; colors: ThemeColors; isDark: boolean }) {
-  const spec =
-    art === "brand"
-      ? { halo: colors.primaryLight, icon: null, fg: colors.primary }
-      : art === "predict"
-        ? { halo: colors.secondaryLight, icon: "calendar-outline" as const, fg: colors.info }
-        : { halo: colors.mintLight, icon: "chatbubbles-outline" as const, fg: colors.accentText };
-
+/** One slide's share of the row: fills while its slide is up, like a story. */
+function Bar({ state, playing }: { state: "done" | "now" | "next"; playing: boolean }) {
+  const fill = useSharedValue(state === "next" ? 0 : 1);
+  useEffect(() => {
+    if (state !== "now") fill.value = state === "done" ? 1 : 0;
+    else if (!playing) fill.value = withTiming(1, { duration: 200 });
+    else {
+      fill.value = 0;
+      fill.value = withTiming(1, { duration: AUTO_ADVANCE_MS, easing: Easing.linear });
+    }
+  }, [fill, playing, state]);
+  const style = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
   return (
-    <View
-      importantForAccessibility="no-hide-descendants"
-      accessibilityElementsHidden
-      style={{
-        width: 136,
-        height: 136,
-        borderRadius: 68,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: spec.halo,
-      }}
-    >
-      <View
-        style={{
-          width: 88,
-          height: 88,
-          borderRadius: 44,
-          alignItems: "center",
-          justifyContent: "center",
-          backgroundColor: colors.surface,
-          ...getShadow(colors, isDark),
-        }}
-      >
-        {spec.icon ? (
-          <Icon set="ion" name={spec.icon} size={36} color={spec.fg} />
-        ) : (
-          <Image
-            source={require("../assets/images/brand/logo-mark.png")}
-            resizeMode="contain"
-            style={{ width: 54, height: 54 }}
-          />
-        )}
-      </View>
+    <View style={{ flex: 1, height: 4, borderRadius: 2, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.18)" }}>
+      <Animated.View style={[{ height: 4, borderRadius: 2, backgroundColor: "#FF8A73" }, style]} />
     </View>
   );
 }

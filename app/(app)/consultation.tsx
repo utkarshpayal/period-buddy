@@ -449,7 +449,7 @@ export default function ConsultationScreen() {
                       <DoctorCard
                         key={doctor._id}
                         doctor={doctor}
-                        index={i}
+
                         selected={slotsOpen && selectedDoctor?._id === doctor._id}
                         existing={findLiveFor(doctor._id)}
                         disabled={booking}
@@ -486,9 +486,9 @@ export default function ConsultationScreen() {
             )}
 
             <View className="flex-row items-center justify-center gap-2 mt-8 opacity-75">
-              <Icon set="mci" name="shield-check-outline" size={14} color={colors.mutedText} />
-              <Text className="text-xs font-semibold tracking-wide text-center" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                Private consultation chat for sensitive health questions.
+              <Icon set="ion" name="lock-closed-outline" size={14} color={colors.mutedText} />
+              <Text style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
+                Your calls and chats stay private.
               </Text>
             </View>
           </View>

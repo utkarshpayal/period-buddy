@@ -7,6 +7,7 @@ import { PostAttachmentView } from "./PostAttachmentView";
 import { PostPollView } from "./PostPollView";
 import { LONG_POST_CHAR_THRESHOLD, type Post } from "./types";
 import { Icon } from "../Icon";
+import { MemberAvatar } from "./MemberAvatar";
 
 // One feed card. Memoized and fed only primitive per-row flags plus stable
 // callbacks (see the handler ref in CommunityScreen), so a like, vote, search
@@ -32,6 +33,12 @@ type PostRowProps = {
   onTagPress: (tag: string | null) => void;
   onVote: (post: Post, optionIds: string[]) => void;
 };
+
+/** "success_story" → "Success story". */
+function categoryLabel(category: string) {
+  const words = category.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 export const PostRow = React.memo(function PostRow({
   post,
@@ -64,25 +71,16 @@ export const PostRow = React.memo(function PostRow({
         className="rounded-3xl border p-5 relative"
         style={{
           backgroundColor: colors.surface,
-          borderColor: isReported ? colors.danger : colors.border,
+          borderColor: isReported ? colors.danger : "transparent",
           ...getShadow(colors, isDark),
         }}
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-row items-center gap-3">
-            <View
-              className="w-10 h-10 rounded-full items-center justify-center border-2"
-              style={{ backgroundColor: colors.primaryLight, borderColor: colors.background }}
-            >
-              <Text
-                className="text-sm font-bold"
-                style={{ color: colors.primary, fontFamily: fonts.body }}
-              >
-                {post.avatar}
-              </Text>
-            </View>
+            <MemberAvatar name={post.shownName} />
             <View>
               <Text
+                userText={!post.isOwner && Boolean(post.shownName)}
                 className="text-[13px] font-bold"
                 style={{ color: colors.foreground, fontFamily: fonts.body }}
               >
@@ -95,16 +93,20 @@ export const PostRow = React.memo(function PostRow({
                 >
                   {post.time}
                 </Text>
+                {/* Your own posts say how others see them. */}
+                {post.isOwner ? (
+                  <Icon set="ion" name={post.shownName ? "eye-outline" : "eye-off-outline"} size={13} color={colors.mutedText} accessibilityLabel={post.shownName ? "Posted with your name" : "Posted anonymously"} />
+                ) : null}
                 {post.category ? (
                   <View
                     className="rounded-full px-2 py-[1px]"
                     style={{ backgroundColor: colors.primaryLight }}
                   >
                     <Text
-                      className="text-[11.5px] font-black uppercase tracking-wide"
-                      style={{ color: colors.primary, fontFamily: fonts.body }}
+                      className="text-xs font-semibold"
+                      style={{ color: colors.primaryDark, fontFamily: fonts.body }}
                     >
-                      {post.category}
+                      {categoryLabel(post.category)}
                     </Text>
                   </View>
                 ) : null}
@@ -135,7 +137,7 @@ export const PostRow = React.memo(function PostRow({
           </TouchableOpacity>
         </View>
 
-        <Text
+        <Text userText
           className="mt-4 text-sm font-medium leading-5"
           style={{ color: colors.foreground, fontFamily: fonts.body }}
           numberOfLines={
@@ -151,7 +153,7 @@ export const PostRow = React.memo(function PostRow({
             className="mt-1"
             accessibilityRole="button"
           >
-            <Text className="text-xs font-bold" style={{ color: colors.primary, fontFamily: fonts.body }}>
+            <Text className="text-xs font-bold" style={{ color: colors.primaryDark, fontFamily: fonts.body }}>
               {isExpanded ? "Show less" : "Read more"}
             </Text>
           </TouchableOpacity>
@@ -274,7 +276,7 @@ export const PostRow = React.memo(function PostRow({
               >
                 <Text
                   className="text-xs font-bold"
-                  style={{ color: colors.primary, fontFamily: fonts.body }}
+                  style={{ color: colors.primaryDark, fontFamily: fonts.body }}
                 >
                   Saved
                 </Text>

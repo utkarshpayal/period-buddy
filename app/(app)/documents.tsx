@@ -18,6 +18,7 @@ import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context"
 import { ActionSheet, type ActionSheetItem } from "../../components/ActionSheet";
 import { useAuth } from "../../components/auth-context";
 import { DocumentCard, DocumentListSkeleton } from "../../components/documents/DocumentCard";
+import { EmptyState } from "../../components/EmptyState";
 import { AskDocuments } from "../../components/documents/AskDocuments";
 import { DocumentPreview } from "../../components/documents/DocumentPreview";
 import { FilterChips, type FilterChipOption } from "../../components/FilterChips";
@@ -359,7 +360,7 @@ export default function DocumentsScreen() {
 
   const actionItems: ActionSheetItem[] = actionDoc && actionConsultationId
     ? [
-        { key: "view", label: "Open", onPress: () => openDocument(actionDoc) },
+        { key: "view", label: "Open document", onPress: () => openDocument(actionDoc) },
         { key: "ask", label: "Ask about this prescription", onPress: () => askAI(actionDoc) },
         { key: "summary", label: "Summarize this prescription", onPress: () => openSummarize(actionDoc) },
         { key: "download", label: Platform.OS === "web" ? "Open printable copy" : "Save as PDF", onPress: () => runPrescriptionAction("download", actionConsultationId) },
@@ -367,7 +368,7 @@ export default function DocumentsScreen() {
       ]
     : actionDoc
     ? [
-        { key: "view", label: "Open", onPress: () => openDocument(actionDoc) },
+        { key: "view", label: "Open document", onPress: () => openDocument(actionDoc) },
         { key: "ask", label: "Ask about this document", onPress: () => askAI(actionDoc) },
         ...(Platform.OS !== "web" ? [{ key: "share", label: "Share", onPress: () => handleShare(actionDoc) }] : []),
         { key: "delete", label: "Delete", destructive: true, onPress: () => handleDelete(actionDoc) },
@@ -626,7 +627,8 @@ export default function DocumentsScreen() {
             </Animated.View>
           ) : null}
 
-          {/* Count and the sort toggle */}
+          {/* Count and the sort toggle: nothing to count or sort in an empty list */}
+          {loading || visibleDocuments.length > 0 ? (
           <View
             style={{ paddingHorizontal: gutter, paddingTop: 24, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}
           >
@@ -646,6 +648,7 @@ export default function DocumentsScreen() {
               <SortArrow up={sortOrder === "asc"} color={colors.primaryDark} />
             </TouchableOpacity>
           </View>
+          ) : null}
 
           {/* List, grouped by month */}
           <View style={{ paddingHorizontal: gutter }}>
@@ -654,22 +657,21 @@ export default function DocumentsScreen() {
                 <DocumentListSkeleton count={5} />
               </View>
             ) : visibleDocuments.length === 0 ? (
-              <View style={{ paddingTop: 48, paddingHorizontal: 12, alignItems: "center" }}>
-                <Text style={{ fontSize: 16, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading, textAlign: "center" }}>
-                  {searching ? "No matches" : filterLabel ? `No ${DOC_TYPE_META[typeFilter!].plural} yet` : "No documents yet"}
-                </Text>
-                <Text style={{ ...muted, marginTop: 6, lineHeight: 19, textAlign: "center" }}>
-                  {searching
-                    ? hasMoreDocs
-                      ? `Nothing loaded matches "${search.trim()}". Load more to search older files.`
-                      : `Nothing matches "${search.trim()}".`
-                    : "Add prescriptions, lab reports and bills. Only you can see them."}
-                </Text>
-                <TouchableOpacity onPress={searching ? () => setSearch("") : openUpload} accessibilityRole="button" hitSlop={8} style={{ marginTop: 14 }}>
-                  <Text style={{ fontSize: 14, fontWeight: "700", color: colors.primaryDark, fontFamily: fonts.body }}>
-                    {searching ? "Clear search" : "Upload a document"}
-                  </Text>
-                </TouchableOpacity>
+              <View style={{ paddingTop: 20 }}>
+                <EmptyState
+                  compact
+                  icon={searching ? "file-search-outline" : "file-document-outline"}
+                  title={searching ? "No matches" : filterLabel ? `No ${DOC_TYPE_META[typeFilter!].plural} yet` : "No documents yet"}
+                  message={
+                    searching
+                      ? hasMoreDocs
+                        ? `Nothing loaded matches "${search.trim()}". Load more to search older files.`
+                        : `Nothing matches "${search.trim()}".`
+                      : "Add prescriptions, lab reports and bills. Only you can see them."
+                  }
+                  actionLabel={searching ? "Clear search" : "Upload a document"}
+                  onAction={searching ? () => setSearch("") : openUpload}
+                />
               </View>
             ) : (
               groups.map((group, groupIndex) => (
@@ -687,8 +689,8 @@ export default function DocumentsScreen() {
                     {group.label}
                   </Text>
                   {/* Shadow outside, clipping inside, so a held row's highlight follows the rounded corners. */}
-                  <View style={{ borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
-                    <View style={{ borderRadius: 22, borderCurve: "continuous", overflow: "hidden" }}>
+                  <View style={{ borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
+                    <View style={{ borderRadius: 24, borderCurve: "continuous", overflow: "hidden" }}>
                       {group.docs.map((doc, i) => (
                         <DocumentCard
                           key={doc._id}

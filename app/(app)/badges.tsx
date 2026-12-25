@@ -11,7 +11,7 @@ import { ScreenHeader } from "../../components/ScreenHeader";
 import { SkeletonCard } from "../../components/Skeleton";
 import { AppModalHost } from "../../components/modals/AppModalHost";
 import { useTheme } from "../../components/theme";
-import { getShadow } from "../../components/ui-tokens";
+import { getHeroGradient, getShadow } from "../../components/ui-tokens";
 import { useAsyncLoad } from "../../hooks/useAsyncLoad";
 import { genzApi, type Badge } from "../../lib/api";
 import { shareViewAsImage } from "../../lib/genz";
@@ -81,7 +81,7 @@ function Confetti() {
 }
 
 function Unlocked({ badges, onDone }: { badges: Badge[]; onDone: () => void }) {
-  const { fonts } = useTheme();
+  const { colors, isDark, fonts } = useTheme();
   const shareRef = useRef<View>(null);
   const [i, setI] = useState(0);
   const pop = useRef(new Animated.Value(0)).current;
@@ -97,18 +97,18 @@ function Unlocked({ badges, onDone }: { badges: Badge[]; onDone: () => void }) {
 
   return (
     <Modal transparent animationType="fade" visible onRequestClose={onDone}>
-      <View className="flex-1 items-center justify-center px-8" style={{ backgroundColor: "rgba(10,4,30,0.8)" }}>
+      <View className="flex-1 items-center justify-center px-8" style={{ backgroundColor: "rgba(43,10,28,0.82)" }}>
         <Confetti key={badge.key} />
         <Animated.View style={{ width: "100%", transform: [{ scale: pop }] }}>
           <View ref={shareRef} collapsable={false}>
-            <LinearGradient colors={["#FFB547", "#FF5E8A", "#B24BF3"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 30, borderCurve: "continuous", padding: 28, alignItems: "center" }}>
-              <Text style={{ color: WHITE, fontSize: 12, letterSpacing: 2, fontFamily: fonts.heading, fontWeight: "800", opacity: 0.9 }}>BADGE UNLOCKED</Text>
+            <LinearGradient colors={getHeroGradient(colors, isDark) as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, borderCurve: "continuous", padding: 28, alignItems: "center" }}>
+              <Text style={{ color: WHITE, fontSize: 14, fontFamily: fonts.heading, fontWeight: "600", opacity: 0.9 }}>Badge unlocked</Text>
               <Text style={{ fontSize: 88, marginTop: 10 }}>{badge.emoji}</Text>
               <Text style={{ color: WHITE, fontSize: 28, fontFamily: fonts.heading, fontWeight: "900", marginTop: 6, textAlign: "center" }}>{badge.title}</Text>
               <Text style={{ color: WHITE, fontSize: 14, fontFamily: fonts.body, fontWeight: "600", marginTop: 6, textAlign: "center", opacity: 0.95 }}>
                 {badge.description}
               </Text>
-              <Text style={{ color: WHITE, opacity: 0.75, fontSize: 12.5, marginTop: 18, fontFamily: fonts.heading, fontWeight: "800", letterSpacing: 1 }}>🌸 THE NURA</Text>
+              <Text style={{ color: WHITE, opacity: 0.75, fontSize: 13, marginTop: 18, fontFamily: fonts.heading, fontWeight: "700" }}>Nura</Text>
             </LinearGradient>
           </View>
         </Animated.View>
@@ -119,8 +119,8 @@ function Unlocked({ badges, onDone }: { badges: Badge[]; onDone: () => void }) {
             className="flex-row items-center justify-center rounded-2xl py-3.5"
             style={{ backgroundColor: WHITE, gap: 8 }}
           >
-            <Icon set="feather" name="share" size={16} color="#B24BF3" />
-            <Text style={{ color: "#B24BF3", fontSize: 15, fontFamily: fonts.heading, fontWeight: "900" }}>Flex it</Text>
+            <Icon set="feather" name="share" size={16} color="#2B0A1C" />
+            <Text style={{ color: "#2B0A1C", fontSize: 15, fontFamily: fonts.heading, fontWeight: "900" }}>Flex it</Text>
           </TouchableOpacity>
           <TouchableOpacity onPress={next} activeOpacity={0.8} className="items-center py-2">
             <Text style={{ color: WHITE, fontSize: 14, fontFamily: fonts.body, fontWeight: "700" }}>
@@ -203,12 +203,12 @@ export default function BadgesScreen() {
             >
               <View className="mx-6 mt-3">
                 <View style={{ borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
-                  <LinearGradient colors={["#FF9F1C", "#FF4D6D", "#C9184A"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, borderCurve: "continuous", padding: 22 }}>
+                  <LinearGradient colors={getHeroGradient(colors, isDark) as [string, string, string]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 24, borderCurve: "continuous", padding: 22 }}>
                     <View className="flex-row items-center justify-between">
                       <View>
-                        <Text style={{ color: WHITE, opacity: 0.9, fontSize: 12, letterSpacing: 2, fontFamily: fonts.heading, fontWeight: "800" }}>CURRENT STREAK</Text>
+                        <Text style={{ color: WHITE, opacity: 0.8, fontSize: 14, fontFamily: fonts.heading, fontWeight: "600" }}>Current streak</Text>
                         <View className="flex-row items-end mt-1" style={{ gap: 6 }}>
-                          <Text style={{ color: WHITE, fontSize: 52, lineHeight: 58, fontFamily: fonts.monoSemiBold }}>{streak.current}</Text>
+                          <Text style={{ color: WHITE, fontSize: 52, lineHeight: 58, fontWeight: "700", fontFamily: fonts.heading }}>{streak.current}</Text>
                           <Text style={{ color: WHITE, fontSize: 17, fontFamily: fonts.heading, fontWeight: "700", marginBottom: 9 }}>
                             {streak.current === 1 ? "day" : "days"}
                           </Text>
@@ -226,8 +226,8 @@ export default function BadgesScreen() {
 
                     {streak.nextMilestone ? (
                       <>
-                        <View className="mt-4 overflow-hidden rounded-full" style={{ height: 8, backgroundColor: "rgba(255,255,255,0.3)" }}>
-                          <View style={{ height: 8, width: `${Math.round(milestoneProgress * 100)}%`, backgroundColor: WHITE, borderRadius: 8 }} />
+                        <View className="mt-4 overflow-hidden rounded-full" style={{ height: 8, backgroundColor: "rgba(255,255,255,0.16)" }}>
+                          <View style={{ height: 8, width: `${Math.round(milestoneProgress * 100)}%`, backgroundColor: "#FF8A73", borderRadius: 8 }} />
                         </View>
                         <Text style={{ color: WHITE, fontSize: 13, fontFamily: fonts.body, fontWeight: "700", marginTop: 8 }}>
                           {`${streak.nextMilestone - streak.current} more ${streak.nextMilestone - streak.current === 1 ? "day" : "days"} to hit ${streak.nextMilestone} 🎯`}
@@ -296,7 +296,7 @@ export default function BadgesScreen() {
                               {b.title}
                             </ColumnLabel>
                             {b.earned ? (
-                              <Text style={{ color: colors.mutedText, fontSize: 13, lineHeight: 16, fontFamily: fonts.body, marginTop: 3, textAlign: "center" }} numberOfLines={2} maxFontSizeMultiplier={1.3}>
+                              <Text style={{ color: colors.mutedText, fontSize: 13, lineHeight: 16, fontFamily: fonts.body, marginTop: 3, textAlign: "center" }} numberOfLines={3} maxFontSizeMultiplier={1.3}>
                                 {b.description}
                               </Text>
                             ) : (

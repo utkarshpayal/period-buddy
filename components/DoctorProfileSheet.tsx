@@ -62,7 +62,7 @@ export function DoctorProfileSheet({
 
   const sectionTitle = (title: string) => (
     <Text
-      className="text-[11.5px] font-black uppercase tracking-widest mb-2"
+      className="text-xs font-semibold mb-2"
       style={{ color: colors.mutedText, fontFamily: fonts.heading }}
     >
       {title}
@@ -206,7 +206,7 @@ export function DoctorProfileSheet({
           style={{ borderColor: colors.border, backgroundColor: colors.surface, paddingBottom: Math.max(16, insets.bottom + 8) }}
         >
           <View>
-            <Text className="text-[11px] font-bold uppercase tracking-widest" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
+            <Text className="text-xs font-bold" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
               Per session
             </Text>
             <Text className="text-lg font-extrabold" style={{ color: colors.foreground, fontFamily: fonts.heading }}>

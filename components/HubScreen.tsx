@@ -2,7 +2,8 @@ import React from "react";
 import { ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "./EmptyState";
-import { HubHero, HubTileGrid, HubTileList } from "./HubFeatureTiles";
+import { FeatureCardGrid } from "./FeatureCard";
+import { HubHero, HubTileList } from "./HubFeatureTiles";
 import { PromoBanners } from "./PromoBanners";
 import { ScreenHeader, SectionHeader, TabHeader } from "./ScreenHeader";
 import { useAppConfig } from "./app-config";
@@ -59,7 +60,11 @@ export function HubScreen({
               {section.title ? (
                 <SectionHeader title={genZLabel(section.title, genZModeEnabled)} style={{ marginHorizontal: 24 }} />
               ) : null}
-              {section.style === "list" ? <HubTileList tiles={section.tiles} /> : <HubTileGrid tiles={section.tiles} />}
+              {section.style === "list" ? <HubTileList tiles={section.tiles} /> : (
+                <View className="mx-6">
+                  <FeatureCardGrid tiles={section.tiles} />
+                </View>
+              )}
             </View>
           ))}
         </View>
@@ -86,7 +91,7 @@ export function HubScreen({
         )}
 
         {/* "handled": the Nura AI hero's send button works on the first tap while the keyboard is up. */}
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 12, paddingBottom: asTab ? 120 : 48, gap: 20 }}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 12, paddingBottom: asTab ? 176 : 48, gap: 20 }}>
           {sections.map((s) => (blocks[s.key] ? <React.Fragment key={s.key}>{blocks[s.key]}</React.Fragment> : null))}
         </ScrollView>
       </SafeAreaView>

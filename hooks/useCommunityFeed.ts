@@ -79,7 +79,7 @@ export function useCommunityFeed(filters: CommunityFeedFilters) {
         setPosts([]);
         setLikedPostIds(new Set());
         setHasMore(false);
-        setError("Couldn't load anonymous posts.");
+        setError("Couldn't load posts.");
         return false;
       } finally {
         if (seq === seqRef.current) setIsLoading(false);

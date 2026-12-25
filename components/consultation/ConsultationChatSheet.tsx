@@ -90,7 +90,7 @@ export function ConsultationChatSheet({
               opacity: msg.failed ? 0.6 : 1,
             }}
           >
-            <Text className="text-xs font-semibold leading-5" style={{ color: isDoctor ? colors.foreground : "#FFFFFF", fontFamily: fonts.body }}>
+            <Text userText className="text-xs font-semibold leading-5" style={{ color: isDoctor ? colors.foreground : "#FFFFFF", fontFamily: fonts.body }}>
               {msg.text}
             </Text>
             {attachment ? (
@@ -209,7 +209,7 @@ export function ConsultationChatSheet({
                 </Text>
                 <View className="flex-row items-center gap-1.5 mt-0.5">
                   <View className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: statusColor }} />
-                  <Text className="text-[11.5px] font-bold uppercase tracking-widest" style={{ color: colors.mutedText, fontFamily: fonts.body }} numberOfLines={1}>
+                  <Text className="text-xs font-bold" style={{ color: colors.mutedText, fontFamily: fonts.body }} numberOfLines={1}>
                     {status.text}
                   </Text>
                 </View>

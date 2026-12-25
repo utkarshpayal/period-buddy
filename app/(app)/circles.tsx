@@ -147,7 +147,7 @@ function InviteCode({ code, onShare }: { code: string; onShare: () => void }) {
   const { colors, fonts } = useTheme();
   return (
     <View className="flex-row items-center rounded-2xl" style={{ borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.border, paddingVertical: 12, paddingLeft: 18, paddingRight: 8 }}>
-      <Text selectable style={{ flex: 1, color: colors.foreground, fontSize: 26, letterSpacing: 6, fontFamily: fonts.monoSemiBold }}>
+      <Text selectable style={{ flex: 1, color: colors.foreground, fontSize: 26, letterSpacing: 6, fontWeight: "700", fontFamily: fonts.heading }}>
         {code}
       </Text>
       <TouchableOpacity
@@ -324,7 +324,7 @@ function CircleList({ initialCode }: { initialCode?: string }) {
                     </View>
                     <View className="flex-1">
                       <View className="flex-row items-baseline" style={{ gap: 8 }}>
-                        <Text style={{ flex: 1, color: colors.foreground, fontSize: 15.5, fontFamily: fonts.body, fontWeight: "700" }} numberOfLines={1}>
+                        <Text userText style={{ flex: 1, color: colors.foreground, fontSize: 15.5, fontFamily: fonts.body, fontWeight: "700" }} numberOfLines={1}>
                           {c.name}
                         </Text>
                         {c.latestVibe ? (
@@ -398,7 +398,7 @@ function CircleList({ initialCode }: { initialCode?: string }) {
           autoCapitalize="characters"
           autoCorrect={false}
           placeholder="ABC234"
-          style={{ fontSize: 24, letterSpacing: 8, textAlign: "center", fontFamily: fonts.monoSemiBold, paddingVertical: 16 }}
+          style={{ fontSize: 24, letterSpacing: 8, textAlign: "center", fontWeight: "700", fontFamily: fonts.heading, paddingVertical: 16 }}
         />
         <PrimaryButton label="Join circle" onPress={join} disabled={code.length !== 6} busy={busy} />
       </Sheet>
@@ -754,7 +754,7 @@ function CircleView({ id }: { id: string }) {
             <View className="rounded-2xl mt-4" style={{ backgroundColor: colors.surface, paddingHorizontal: 16 }}>
               <View className="flex-row items-center" style={{ paddingVertical: 10, gap: 12 }}>
                 <Text style={{ flex: 1, color: colors.foreground, fontSize: 14, fontFamily: fonts.body, fontWeight: "600" }}>Show my phase emoji</Text>
-                <Switch value={sharePhase} onValueChange={setSharePhase} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFF" />
+                <Switch value={sharePhase} onValueChange={setSharePhase} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFF" {...({ activeThumbColor: "#FFFFFF" } as object)} />
               </View>
               <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />
               <View className="flex-row items-center" style={{ paddingVertical: 10, gap: 12 }}>
@@ -762,7 +762,7 @@ function CircleView({ id }: { id: string }) {
                   <Text style={{ color: colors.foreground, fontSize: 14, fontFamily: fonts.body, fontWeight: "600" }}>I could use some love 🫂</Text>
                   <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body, marginTop: 1 }}>Your circle gets a gentle notification</Text>
                 </View>
-                <Switch value={askForSupport} onValueChange={setAskForSupport} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFF" />
+                <Switch value={askForSupport} onValueChange={setAskForSupport} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFF" {...({ activeThumbColor: "#FFFFFF" } as object)} />
               </View>
             </View>
             <PrimaryButton label="Share vibe" onPress={post} busy={posting} />

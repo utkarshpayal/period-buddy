@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authApi } from "../lib/api";
-import { DEFAULT_HOME_LAYOUT, HomeLayout, parseHomeLayout } from "../lib/homeLayout";
+import { DEFAULT_HOME_LAYOUT, HomeLayout, parseHomeLayout, serializeHomeLayout } from "../lib/homeLayout";
 import { useAuth } from "./auth-context";
 
 /**
@@ -43,7 +43,7 @@ async function readCache(userId: string): Promise<Cached | null> {
 }
 
 const writeCache = (userId: string, value: Cached) =>
-  AsyncStorage.setItem(cacheKey(userId), JSON.stringify(value)).catch(() => {});
+  AsyncStorage.setItem(cacheKey(userId), JSON.stringify({ ...value, layout: serializeHomeLayout(value.layout) })).catch(() => {});
 
 export function HomeLayoutProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
@@ -70,7 +70,7 @@ export function HomeLayoutProvider({ children }: { children: React.ReactNode }) 
       // A newer edit has been made; its own save sends it.
       if (seq !== editSeq.current || id !== userIdRef.current) return;
       try {
-        await authApi.saveHomeLayout(layout);
+        await authApi.saveHomeLayout(serializeHomeLayout(layout));
         if (seq === editSeq.current) writeCache(id, { layout, dirty: false });
       } catch {
         // Stays dirty in the cache and goes out on the next launch.

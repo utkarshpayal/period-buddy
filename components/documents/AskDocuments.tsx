@@ -1,6 +1,7 @@
+import { AnimatedText } from "../TranslatedText";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
-import Animated, { FadeInDown, FadeOutUp, useReducedMotion } from "react-native-reanimated";
+import { FadeInDown, FadeOutUp, useReducedMotion } from "react-native-reanimated";
 import { NuraAvatar } from "../NuraAvatar";
 import { PressableScale } from "../PressableScale";
 import { useTheme } from "../theme";
@@ -50,7 +51,7 @@ export function AskDocuments({ gutter, onAsk }: { gutter: number; onAsk: () => v
       >
         <NuraAvatar size={40} />
         <View style={{ flex: 1, height: 22, overflow: "hidden", justifyContent: "center" }}>
-          <Animated.Text
+          <AnimatedText
             key={hint}
             entering={reduceMotion ? undefined : FadeInDown.duration(motion.duration.slow)}
             exiting={reduceMotion ? undefined : FadeOutUp.duration(motion.duration.base)}
@@ -59,7 +60,7 @@ export function AskDocuments({ gutter, onAsk }: { gutter: number; onAsk: () => v
             style={{ fontSize: 15, color: colors.mutedText, fontFamily: fonts.body }}
           >
             {QUESTIONS[hint]}
-          </Animated.Text>
+          </AnimatedText>
         </View>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center" }}>
           <Icon set="ion" name="arrow-up" size={18} color={colors.buttonText} />

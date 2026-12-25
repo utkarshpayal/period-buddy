@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_APP_CONFIG,
   bannersFor,
-  describeHub,
   featuresFor,
-  groupTiles,
   parseAppConfig,
   featureForRoute,
   gateState,
@@ -35,10 +33,6 @@ test("defaults reproduce the original hubs", () => {
   assert.deepEqual(featuresFor(c, "wellness_hub").map((f) => f.key), [
     "nuraAi", "healthConcerns", "hygiene", "sexualWellbeing", "schemes", "checkinCall",
   ]);
-  const blocks = groupTiles(featuresFor(c, "wellness_hub"));
-  // two large rows, then one grid of four small tiles
-  assert.equal(blocks.length, 3);
-  assert.ok(Array.isArray(blocks[2]) && blocks[2].length === 4);
 });
 
 test("CMS overrides apply; unknown keys and bad values are ignored", () => {
@@ -153,13 +147,6 @@ test("banners: bad actions are neutralised, expired and dismissed ones drop out"
   assert.deepEqual(shown[1].action, { type: "none", value: null, fallbackUrl: null });
   assert.deepEqual(bannersFor(c, "home_top", new Set(["b"])).map((b) => b.id), ["a"]);
 });
-
-test("describeHub keeps the copy until the CMS moves tiles", () => {
-  assert.equal(describeHub(parseAppConfig({}), "explore_hub", "fallback"), "fallback");
-  const moved = parseAppConfig({ features: [{ key: "blogs", enabled: false, placement: "explore_hub", order: 0 }] });
-  assert.equal(describeHub(moved, "explore_hub", "fallback"), "Forest, Videos, Partner Sync & more");
-});
-
 
 const viewer = (over: Partial<{ signedIn: boolean; premium: boolean; platform: "android" | "ios" | "web"; appVersion: string }> = {}) => ({
   signedIn: true,

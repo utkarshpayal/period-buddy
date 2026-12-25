@@ -17,20 +17,9 @@ export const DOC_TYPE_META: Record<DocType, { icon: IconName; label: string; plu
 
 export const DOC_TYPE_ORDER: DocType[] = ["prescription", "lab_report", "bill", "scan", "other"];
 
-/** Per-category accent, used for the category label dot and chips. */
-export function docTypeAccent(colors: ThemeColors, type: DocType): { color: string; bg: string } {
-  switch (type) {
-    case "prescription":
-      return { color: colors.primary, bg: colors.primaryLight };
-    case "lab_report":
-      return { color: colors.info, bg: colors.infoLight };
-    case "bill":
-      return { color: colors.warning, bg: colors.warningLight };
-    case "scan":
-      return { color: colors.sky, bg: colors.skyLight };
-    default:
-      return { color: colors.secondary, bg: colors.secondaryLight };
-  }
+/** Categories differ by icon and name, not colour. */
+export function docTypeAccent(colors: ThemeColors, _type: DocType): { color: string; bg: string } {
+  return { color: colors.primaryDark, bg: colors.primaryLight };
 }
 
 export type FileKind = "pdf" | "image" | "file";
@@ -42,14 +31,14 @@ export function fileKind(mimeType: string | undefined): FileKind {
   return "file";
 }
 
-/** File-type icon in a tinted square: PDFs in rose, images in sky. */
+/** File-type icon in a tinted rose square. */
 export function fileKindStyle(
   colors: ThemeColors,
   kind: FileKind,
 ): { icon: keyof typeof MaterialCommunityIcons.glyphMap; color: string; bg: string; label: string } {
-  if (kind === "pdf") return { icon: "file-pdf-box", color: colors.danger, bg: colors.dangerLight, label: "PDF" };
-  if (kind === "image") return { icon: "file-image-outline", color: colors.sky, bg: colors.skyLight, label: "Image" };
-  return { icon: "file-document-outline", color: colors.secondary, bg: colors.secondaryLight, label: "File" };
+  if (kind === "pdf") return { icon: "file-pdf-box", color: colors.primaryDark, bg: colors.primaryLight, label: "PDF" };
+  if (kind === "image") return { icon: "file-image-outline", color: colors.primaryDark, bg: colors.primaryLight, label: "Image" };
+  return { icon: "file-document-outline", color: colors.primaryDark, bg: colors.primaryLight, label: "File" };
 }
 
 export function formatDateLabel(dateString: string) {

@@ -1,3 +1,4 @@
+import { AnimatedText, WeekdayLetter } from "./TranslatedText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Modal, PanResponder, Pressable, Text, TouchableOpacity, View } from "react-native";
 import Animated, { FadeIn, FadeInLeft, FadeInRight, ZoomIn } from "react-native-reanimated";
@@ -198,11 +199,11 @@ export function CalendarModal({
         >
           {/* Header: caption + picked date */}
           <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 16, backgroundColor: colors.primaryLight }}>
-            <Text style={{ fontSize: 12, fontWeight: "700", letterSpacing: 0.6, textTransform: "uppercase", color: colors.mutedText, fontFamily: fonts.body }}>
+            <Text style={{ fontSize: 13, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}>
               {title}
             </Text>
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4 }}>
-              <Animated.Text
+              <AnimatedText
                 key={pending ?? "none"}
                 entering={FadeIn.duration(motion.duration.fast)}
                 numberOfLines={1}
@@ -210,7 +211,7 @@ export function CalendarModal({
                 style={{ flexShrink: 1, fontSize: 22, fontWeight: "800", color: pending ? colors.foreground : colors.mutedText, fontFamily: fonts.heading }}
               >
                 {pending ? formatHeaderDate(pending) : "No date picked"}
-              </Animated.Text>
+              </AnimatedText>
               {todayAllowed && pending !== todayKey ? (
                 <TouchableOpacity
                   onPress={pickToday}
@@ -294,9 +295,9 @@ export function CalendarModal({
               <View {...pan.panHandlers}>
                 {/* Weekday header */}
                 <View style={{ flexDirection: "row", marginBottom: 4 }}>
-                  {WEEKDAY_LABELS.map((label, index) => (
+                  {WEEKDAY_LABELS.map((_, index) => (
                     <View key={index} style={{ width: CELL_WIDTH, alignItems: "center" }}>
-                      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}>{label}</Text>
+                      <Text style={{ fontSize: 13, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}><WeekdayLetter index={index + 6} /></Text>
                     </View>
                   ))}
                 </View>

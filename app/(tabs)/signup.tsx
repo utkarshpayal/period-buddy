@@ -1,36 +1,30 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Animated,
-  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-context";
 import {
   AuthDivider,
   AuthField,
   AuthPrimaryButton,
-  AuthTopBar,
+  AuthScreen,
 } from "../../components/auth-ui";
 import { GoogleSignInButton } from "../../components/GoogleSignInButton";
 import { Loader } from "../../components/Loader";
 import { OtpModal } from "../../components/OtpModal";
+import { PasswordRules } from "../../components/OtpParts";
 import { useTheme } from "../../components/theme";
 import { connectPartnerAndResolveRoute, signupUser } from "../../lib/auth";
-import { isStrongPassword, PASSWORD_RULES } from "../../lib/password";
+import { isStrongPassword } from "../../lib/password";
 import type { AuthUser } from "../../lib/api";
 import { alert } from "../../lib/alert";
-import { getScreenGradient, getShadow } from "../../components/ui-tokens";
 import { getFriendlyErrorMessage } from "../../lib/api";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { Icon } from "../../components/Icon";
 import { showErrorToast } from "../../lib/toast";
 
@@ -41,8 +35,7 @@ export default function SignUp() {
   const router = useRouter();
   const { partnerCode } = useLocalSearchParams<{ partnerCode?: string }>();
   const { signIn, updateUser } = useAuth();
-  const { colors, isDark, fonts } = useTheme();
-  const { width } = useWindowDimensions();
+  const { colors, fonts } = useTheme();
   const [firstName, setFirstName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -60,18 +53,6 @@ export default function SignUp() {
   const emailRef = useRef<TextInput>(null);
   const passwordRef = useRef<TextInput>(null);
 
-  const cardWidth = Math.min(Math.max(width - 40, 280), 400);
-  const screenGradient = getScreenGradient(colors, isDark) as [string, string, string];
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(16)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 380, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 380, useNativeDriver: true }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
 
   async function handleSignup() {
 
@@ -173,241 +154,152 @@ export default function SignUp() {
   }
 
   return (
-    <LinearGradient colors={screenGradient} className="flex-1">
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor="transparent"
-        translucent
-      />
-
-      <SafeAreaView className="flex-1">
-        <View
-          className="flex-1"
-        >
-          <AuthTopBar />
-
-          <KeyboardAwareScrollView bottomOffset={24}
-            contentContainerStyle={{
-              alignItems: "center",
-              flexGrow: 1,
-              justifyContent: "center",
-              paddingBottom: 32,
-              paddingHorizontal: 20,
-            }}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+    <View style={{ flex: 1 }}>
+      <AuthScreen title="Create your account" subtitle="Free, private and ready in a minute.">
+        {/* Info banner shown only when arriving with a partner invite code */}
+        {partnerCode ? (
+          <View
+            className="mb-4 flex-row items-center gap-2.5 p-3.5 rounded-2xl border"
+            style={{ backgroundColor: colors.primaryLight, borderColor: colors.border }}
           >
-            <Animated.View
-              style={{
-                width: cardWidth,
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-              }}
+            <Icon set="ion" name="heart-outline" size={15} color={colors.primary} />
+            <Text
+              className="flex-1 text-xs font-semibold leading-4"
+              style={{ color: colors.foreground, fontFamily: fonts.body }}
             >
-              {/* Header (back button handled by AuthTopBar above) */}
-              <View className="items-center mb-7">
-                <Text
-                  className="text-center font-black tracking-tight"
-                  style={{ fontSize: 27, color: colors.foreground, fontFamily: fonts.heading }}
-                >
-                  Create your account
-                </Text>
-                <Text
-                  className="mt-2 text-center text-sm font-semibold"
-                  style={{ color: colors.mutedText, fontFamily: fonts.body, maxWidth: 280 }}
-                >
-                  Free, private, and ready in under a minute.
-                </Text>
-              </View>
+              Connecting to your partner&apos;s account after sign up.
+            </Text>
+          </View>
+        ) : null}
 
-              {/* Info banner shown only when arriving with a partner invite code */}
-              {partnerCode ? (
-                <View
-                  className="mb-4 flex-row items-center gap-2.5 p-3.5 rounded-2xl border"
-                  style={{ backgroundColor: colors.primaryLight, borderColor: colors.border }}
-                >
-                  <Icon set="ion" name="heart-outline" size={15} color={colors.primary} />
-                  <Text
-                    className="flex-1 text-xs font-semibold leading-4"
-                    style={{ color: colors.foreground, fontFamily: fonts.body }}
-                  >
-                    Connecting to your partner&apos;s account after sign up.
-                  </Text>
-                </View>
-              ) : null}
+        {/* Fastest path first: one tap with Google. */}
+        <GoogleSignInButton
+          disabled={isSubmitting}
+          onBusyChange={setIsFinishing}
+          onError={showErrorToast}
+          onSuccess={handleGoogleSignInSuccess}
+          role={role}
+        />
 
-              {/* Fastest path first: one tap with Google. */}
-              <GoogleSignInButton
-                disabled={isSubmitting}
-                onBusyChange={setIsFinishing}
-                onError={showErrorToast}
-                onSuccess={handleGoogleSignInSuccess}
-                role={role}
-              />
+        <AuthDivider label="or use your email" />
 
-              <AuthDivider label="OR SIGN UP WITH EMAIL" />
+        <View style={{ gap: 12 }}>
+          <AuthField
+            icon="person-outline"
+            autoCapitalize="words"
+            autoComplete="given-name"
+            onChangeText={setFirstName}
+            onSubmitEditing={() => emailRef.current?.focus()}
+            placeholder="First name"
+            returnKeyType="next"
+            submitBehavior="submit"
+            textContentType="givenName"
+            value={firstName}
+          />
 
-              <View style={{ gap: 12 }}>
-                <AuthField
-                  icon="person-outline"
-                  autoCapitalize="words"
-                  autoComplete="given-name"
-                  onChangeText={setFirstName}
-                  onSubmitEditing={() => emailRef.current?.focus()}
-                  placeholder="First name"
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  textContentType="givenName"
-                  value={firstName}
-                />
+          <AuthField
+            ref={emailRef}
+            icon="mail-outline"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            onChangeText={setEmail}
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            placeholder="Email address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            textContentType="emailAddress"
+            value={email}
+          />
 
-                <AuthField
-                  ref={emailRef}
-                  icon="mail-outline"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  onChangeText={setEmail}
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  placeholder="Email address"
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  textContentType="emailAddress"
-                  value={email}
-                />
+          <AuthField
+            ref={passwordRef}
+            icon="lock-closed-outline"
+            isPassword
+            autoComplete="new-password"
+            onFocus={() => setShowPasswordRules(true)}
+            onChangeText={setPassword}
+            onSubmitEditing={handleSignup}
+            placeholder="Create a password"
+            returnKeyType="done"
+            textContentType="newPassword"
+            value={password}
+          />
+        </View>
 
-                <AuthField
-                  ref={passwordRef}
-                  icon="lock-closed-outline"
-                  isPassword
-                  autoComplete="new-password"
-                  onFocus={() => setShowPasswordRules(true)}
-                  onChangeText={setPassword}
-                  onSubmitEditing={handleSignup}
-                  placeholder="Create a password"
-                  returnKeyType="done"
-                  textContentType="newPassword"
-                  value={password}
-                />
-              </View>
+        {showPasswordRules ? (
+          <View style={{ marginTop: 10 }}>
+            <PasswordRules password={password} />
+          </View>
+        ) : null}
 
-              {showPasswordRules ? (
-                <View className="flex-row flex-wrap" style={{ gap: 6, marginTop: 10 }}>
-                  {PASSWORD_RULES.map((rule) => {
-                    const met = rule.test(password);
-                    return (
-                      <View
-                        key={rule.id}
-                        accessible
-                        accessibilityLabel={`${rule.label}: ${met ? "done" : "missing"}`}
-                        className="flex-row items-center rounded-full"
-                        style={{
-                          gap: 4,
-                          paddingHorizontal: 9,
-                          paddingVertical: 5,
-                          backgroundColor: met ? colors.successLight : colors.surface,
-                          borderWidth: 1,
-                          borderColor: met ? colors.successLight : colors.border,
-                        }}
-                      >
-                        <Icon set="ion"
-                          name={met ? "checkmark-circle" : "ellipse-outline"}
-                          size={13}
-                          color={met ? colors.success : colors.mutedText}
-                        />
-                        <Text
-                          style={{
-                            fontSize: 13.5,
-                            fontWeight: "700",
-                            color: met ? colors.success : colors.mutedText,
-                            fontFamily: fonts.body,
-                          }}
-                        >
-                          {rule.label}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : null}
+        <View style={{ marginTop: 18 }}>
+          <AuthPrimaryButton
+            isLoading={isSubmitting}
+            label="Create account"
+            loadingLabel="Creating account..."
+            onPress={handleSignup}
+          />
+        </View>
 
-              <View
-                style={{
-                  marginTop: 18,
-                  borderRadius: 999,
-                  ...getShadow(colors, isDark),
-                }}
-              >
-                <AuthPrimaryButton
-                  isLoading={isSubmitting}
-                  label="Create account"
-                  loadingLabel="Creating account..."
-                  onPress={handleSignup}
-                />
-              </View>
+        <Text
+          className="text-center"
+          style={{
+            marginTop: 14,
+            fontSize: 13.5,
+            lineHeight: 20,
+            color: colors.mutedText,
+            fontFamily: fonts.body,
+          }}
+        >
+          By continuing, you agree to our{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => WebBrowser.openBrowserAsync(TERMS_URL).catch(() => {})}
+            style={{ fontWeight: "800", color: colors.primary }}
+          >
+            Terms
+          </Text>{" "}
+          and{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL).catch(() => {})}
+            style={{ fontWeight: "800", color: colors.primary }}
+          >
+            Privacy Policy
+          </Text>
+          .
+        </Text>
 
+        {/* Bottom Sign In text */}
+        <View className="flex-row justify-center mt-7">
+          <Text
+            style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}
+          >
+            Already have an account?{" "}
+          </Text>
+          <Link
+            href={{
+              pathname: "/(tabs)/login",
+              params: partnerCode ? { partnerCode } : undefined,
+            }}
+            asChild
+          >
+            <TouchableOpacity>
               <Text
-                className="text-center"
                 style={{
-                  marginTop: 14,
                   fontSize: 13.5,
-                  lineHeight: 17,
-                  color: colors.mutedText,
+                  fontWeight: "800",
+                  color: colors.primary,
                   fontFamily: fonts.body,
                 }}
               >
-                By continuing, you agree to our{" "}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => WebBrowser.openBrowserAsync(TERMS_URL).catch(() => {})}
-                  style={{ fontWeight: "800", color: colors.primary }}
-                >
-                  Terms
-                </Text>{" "}
-                and{" "}
-                <Text
-                  accessibilityRole="link"
-                  onPress={() => WebBrowser.openBrowserAsync(PRIVACY_URL).catch(() => {})}
-                  style={{ fontWeight: "800", color: colors.primary }}
-                >
-                  Privacy Policy
-                </Text>
-                .
+                Log in
               </Text>
-
-              {/* Bottom Sign In text */}
-              <View className="flex-row justify-center mt-7">
-                <Text
-                  style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}
-                >
-                  Already have an account?{" "}
-                </Text>
-                <Link
-                  href={{
-                    pathname: "/(tabs)/login",
-                    params: partnerCode ? { partnerCode } : undefined,
-                  }}
-                  asChild
-                >
-                  <TouchableOpacity>
-                    <Text
-                      style={{
-                        fontSize: 13.5,
-                        fontWeight: "800",
-                        color: colors.primary,
-                        fontFamily: fonts.body,
-                      }}
-                    >
-                      Log in
-                    </Text>
-                  </TouchableOpacity>
-                </Link>
-              </View>
-            </Animated.View>
-          </KeyboardAwareScrollView>
+            </TouchableOpacity>
+          </Link>
         </View>
-      </SafeAreaView>
+      </AuthScreen>
 
       <OtpModal
         email={email.trim().toLowerCase()}
@@ -421,6 +313,6 @@ export default function SignUp() {
           <Loader fullscreen label="Setting up your account…" />
         </View>
       ) : null}
-    </LinearGradient>
+    </View>
   );
 }

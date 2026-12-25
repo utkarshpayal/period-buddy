@@ -1,3 +1,4 @@
+import { WeekdayLetter } from "./TranslatedText";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, TouchableOpacity, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
@@ -36,18 +37,18 @@ export const MONTH_BLOCK_HEIGHT = MONTH_TITLE_HEIGHT + DAY_CELL * 6 + 16;
 export type PhasePalette = Record<CyclePhase, { color: string; bg: string; label: string }>;
 
 export function usePhasePalette(): PhasePalette {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   return useMemo(() => {
     const soft = getSoftTints(colors);
     return {
       // Plain names (lib/cycleCopy.ts PHASE_COPY), not the medical ones.
       period: { color: colors.rose, bg: soft.rose, label: "Period" },
       // Light mint is too pale for a ring on white; its darker text shade isn't.
-      follicular: { color: isDark ? colors.accent : colors.accentText, bg: soft.mint, label: "After period" },
+      follicular: { color: colors.coralText, bg: colors.coralLight, label: "After period" },
       ovulation: { color: colors.secondary, bg: soft.lavender, label: "Fertile" },
       luteal: { color: colors.warning, bg: soft.amber, label: "Before period" },
     };
-  }, [colors, isDark]);
+  }, [colors]);
 }
 
 export type Lookups = {
@@ -412,9 +413,9 @@ export function WeekdayHeader() {
   const { colors, fonts } = useTheme();
   return (
     <View style={{ flexDirection: "row", paddingHorizontal: 12 }}>
-      {WEEKDAY_LABELS.map((d, i) => (
+      {WEEKDAY_LABELS.map((_, i) => (
         <Text key={i} style={{ width: `${100 / 7}%`, textAlign: "center", color: colors.mutedText, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>
-          {d}
+          <WeekdayLetter index={i} />
         </Text>
       ))}
     </View>

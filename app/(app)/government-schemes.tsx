@@ -326,7 +326,7 @@ export default function GovernmentSchemes() {
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
       <ScreenHeader
         title="Govt. schemes"
-        subtitle="Health benefits you may be able to get"
+        subtitle="Health benefits for you"
         right={headerRight}
       />
 

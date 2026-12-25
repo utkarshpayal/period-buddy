@@ -10,7 +10,7 @@ import type { ThemeColors } from "../theme";
 export type ChartMeasure = "cycle" | "water" | "temperature" | "sleep" | "weight";
 
 const LIGHT: Record<ChartMeasure, string> = {
-  cycle: "#E8618F",
+  cycle: "#C2416F",
   water: "#3D6BB5",
   temperature: "#A15D18",
   sleep: "#7550D5",
@@ -33,7 +33,7 @@ export function chartChrome(colors: ThemeColors, isDark: boolean) {
   return {
     grid: isDark ? "rgba(255,255,255,0.08)" : "rgba(36,26,32,0.07)",
     axisText: { color: colors.mutedText, fontSize: 11.5 },
-    tooltipBg: isDark ? colors.surfaceStrong : "#241A20",
+    tooltipBg: isDark ? colors.surfaceStrong : "#2B0A1C",
     tooltipText: isDark ? colors.text : "#FFFFFF",
     tooltipMuted: isDark ? colors.mutedText : "rgba(255,255,255,0.72)",
   };

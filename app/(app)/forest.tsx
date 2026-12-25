@@ -1,3 +1,4 @@
+import { WeekdayLetter } from "../../components/TranslatedText";
 import { Ionicons } from "@expo/vector-icons";
 import { useIsFocused } from "@react-navigation/native";
 import { useRouter } from "expo-router";
@@ -103,7 +104,6 @@ const TASKS: {
   { key: "water", title: "Water your tree", hint: "Once a day", icon: "water-outline" },
 ];
 
-const WEEKDAY = ["S", "M", "T", "W", "T", "F", "S"];
 const SCENE_HEIGHT = 360;
 
 /** For a backend without `growth`: a still-usable picture from the old fields. */
@@ -1007,7 +1007,7 @@ export default function Forest() {
                           {fill > 0 ? <View style={{ height: `${fill * 100}%`, borderRadius: 9, backgroundColor: fill === 1 ? colors.success : colors.secondary }} /> : null}
                         </View>
                         <Text style={{ color: isToday ? colors.foreground : colors.mutedText, fontSize: 13.5, fontWeight: isToday ? "800" : "600", fontFamily: fonts.body }}>
-                          {WEEKDAY[new Date(`${day.dateKey}T12:00:00`).getDay()]}
+                          <WeekdayLetter index={new Date(`${day.dateKey}T12:00:00`).getDay() + 6} />
                         </Text>
                       </View>
                     );

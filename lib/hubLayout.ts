@@ -77,3 +77,7 @@ export function arrangeHub(placement: HubPlacementKey, tiles: HubTile[]): { hero
   }
   return { hero, sections };
 }
+
+/** The consultation's own name is too long for a small card. */
+export const shortTitles = (tiles: HubTile[]): HubTile[] =>
+  tiles.map((t) => (t.key === "consultation" && t.title === "Talk to a gynaecologist" ? { ...t, title: "Talk to a doctor" } : t));

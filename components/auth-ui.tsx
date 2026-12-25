@@ -2,67 +2,90 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { forwardRef, useState } from "react";
 import {
-  Image,
+  StatusBar,
   Text,
   TextInput,
   TextInputProps,
   TouchableOpacity,
+  useWindowDimensions,
   View,
 } from "react-native";
-import { getShadow, withAlpha } from "./ui-tokens";
-import { ThemeToggle, useTheme } from "./theme";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import Animated from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { LanguageToggle } from "./LanguageToggle";
+import { fadeIn } from "./motion";
+import { withAlpha } from "./ui-tokens";
+import { useTheme } from "./theme";
 import { Button } from "./Button";
 import { Icon } from "./Icon";
+import { NuraMark } from "./NuraMark";
 
-/** Back button + theme toggle row shown above the auth card. */
-export function AuthTopBar() {
+/** Berry in both themes, like the welcome screen the person just came from. */
+const BERRY = "#2B0A1C";
+
+/**
+ * Shell of the login and signup screens: a berry top with the logo, title and
+ * language switch, and the form on a sheet that fills the rest of the screen.
+ */
+export function AuthScreen({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   const router = useRouter();
-  const { colors, isDark } = useTheme();
+  const { colors, fonts } = useTheme();
+  const { height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const short = height < 700;
 
   return (
-    <View className="flex-row items-center justify-between px-5 pt-1 pb-3">
-      <TouchableOpacity
-        hitSlop={5}
-        accessibilityLabel="Go back"
-        accessibilityRole="button"
-        activeOpacity={0.85}
-        onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
-        className="items-center justify-center rounded-full"
-        style={{
-          width: 44,
-          height: 44,
-          backgroundColor: colors.surface,
-          ...getShadow(colors, isDark),
-        }}
+    <View style={{ flex: 1, backgroundColor: BERRY }}>
+      <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+      <KeyboardAwareScrollView
+        bottomOffset={24}
+        contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top }}
+        keyboardDismissMode="on-drag"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        bounces={false}
       >
-        <Icon set="ion" name="chevron-back" size={18} color={colors.foreground} />
-      </TouchableOpacity>
-      <ThemeToggle />
-    </View>
-  );
-}
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 6 }}>
+          <TouchableOpacity
+            hitSlop={5}
+            accessibilityLabel="Go back"
+            accessibilityRole="button"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: withAlpha("#FFFFFF", 0.12) }}
+          >
+            <Icon set="ion" name="chevron-back" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+          <LanguageToggle onBerry />
+        </View>
 
-/** Brand mark shown at the top of the auth card. */
-export function AuthBrandMark() {
-  const { colors, isDark } = useTheme();
+        <Animated.View entering={fadeIn} style={{ paddingHorizontal: 24, paddingTop: short ? 14 : 28, paddingBottom: short ? 20 : 28 }}>
+          <NuraMark size={short ? 36 : 48} onBerry />
+          <Text
+            accessibilityRole="header"
+            style={{ marginTop: short ? 12 : 18, fontSize: short ? 28 : 32, lineHeight: short ? 34 : 39, fontWeight: "700", letterSpacing: -1.1, color: "#FFFFFF", fontFamily: fonts.heading }}
+          >
+            {title}
+          </Text>
+          <Text style={{ marginTop: 6, fontSize: 15, lineHeight: 22, color: withAlpha("#FFFFFF", 0.74), fontFamily: fonts.body }}>{subtitle}</Text>
+        </Animated.View>
 
-  return (
-    <View
-      className="items-center justify-center overflow-hidden"
-      style={{
-        width: 96,
-        height: 96,
-        borderRadius: 30,
-        borderCurve: "continuous",
-        backgroundColor: colors.surface,
-        ...getShadow(colors, isDark),
-      }}
-    >
-      <Image
-        source={require("../assets/images/brand/logo-mark.png")}
-        resizeMode="contain"
-        style={{ width: "100%", height: "100%" }}
-      />
+        <View
+          style={{
+            flexGrow: 1,
+            alignItems: "center",
+            backgroundColor: colors.background,
+            borderTopLeftRadius: 32,
+            borderTopRightRadius: 32,
+            borderCurve: "continuous",
+            paddingHorizontal: 24,
+            paddingTop: 28,
+            paddingBottom: insets.bottom + 28,
+          }}
+        >
+          <View style={{ width: "100%", maxWidth: 440 }}>{children}</View>
+        </View>
+      </KeyboardAwareScrollView>
     </View>
   );
 }
@@ -85,14 +108,14 @@ export const AuthField = forwardRef<TextInput, AuthFieldProps>(function AuthFiel
     <View
       className="w-full flex-row items-center"
       style={{
-        backgroundColor: isFocused ? colors.surface : colors.input,
+        backgroundColor: colors.surface,
         borderColor: isFocused ? colors.primary : colors.border,
         // Same border width either way so focusing never nudges the text;
         // the focus halo is a spread shadow outside the field.
         borderWidth: 1.5,
         borderRadius: 16,
         borderCurve: "continuous",
-        height: 54,
+        height: 56,
         paddingHorizontal: 16,
         boxShadow: isFocused ? `0 0 0 4px ${withAlpha(colors.primary, 0.14)}` : undefined,
       }}
@@ -170,8 +193,8 @@ export function AuthPrimaryButton({
   );
 }
 
-/** "OR CONTINUE WITH" divider between password auth and Google sign-in. */
-export function AuthDivider({ label = "OR CONTINUE WITH" }: { label?: string }) {
+/** "or" divider between password auth and Google sign-in. */
+export function AuthDivider({ label = "or" }: { label?: string }) {
   const { colors, fonts } = useTheme();
 
   return (
@@ -179,7 +202,7 @@ export function AuthDivider({ label = "OR CONTINUE WITH" }: { label?: string }) 
       <View className="h-[1px] flex-1" style={{ backgroundColor: colors.border }} />
       <Text
         className="mx-3 font-semibold"
-        style={{ fontSize: 13.5, color: colors.mutedText, letterSpacing: 0.4, fontFamily: fonts.body }}
+        style={{ fontSize: 13.5, color: colors.mutedText, fontFamily: fonts.body }}
       >
         {label}
       </Text>

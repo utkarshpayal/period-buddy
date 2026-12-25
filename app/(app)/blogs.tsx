@@ -77,13 +77,13 @@ function toneFor(item: Pick<ContentItem, "type" | "category">, colors: ThemeColo
   if (item.type === "reel") return { bg: colors.primaryLight, fg: colors.primaryDark, icon: "play-circle-outline" };
   switch (item.category) {
     case "health":
-      return { bg: colors.roseLight, fg: colors.rose, icon: "medkit-outline" };
+      return { bg: colors.primaryLight, fg: colors.primaryDark, icon: "medkit-outline" };
     case "lifestyle":
-      return { bg: colors.successLight, fg: colors.success, icon: "leaf-outline" };
+      return { bg: colors.primaryLight, fg: colors.primaryDark, icon: "leaf-outline" };
     case "beauty":
-      return { bg: colors.accentLight, fg: colors.accentText, icon: "flower-outline" };
+      return { bg: colors.primaryLight, fg: colors.primaryDark, icon: "flower-outline" };
     default:
-      return { bg: colors.skyLight, fg: colors.sky, icon: "book-outline" };
+      return { bg: colors.primaryLight, fg: colors.primaryDark, icon: "book-outline" };
   }
 }
 

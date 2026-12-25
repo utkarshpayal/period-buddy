@@ -1,5 +1,6 @@
 import { emitDataChange } from "../data-sync";
 import { apiEnvelopeRequest, apiRequest, appendLocalFile, hasMorePages, multipartRequest, type Pagination, toQuery } from "./client";
+import type { VoiceSaved } from "../voiceCommands";
 import type { MedicalReview } from "./content";
 import type { DayEntry } from "./cycle";
 
@@ -102,6 +103,9 @@ export type VoiceAgentPendingAction = {
   payload: Partial<DayEntry>;
 };
 
+/** How the server says to take a voice save back; sent to it again as is. */
+export type VoiceUndo = { dateKey: string; created: boolean; before: Record<string, unknown> };
+
 export type VoiceAgentReply =
   /** `urgent`: the backend's red-flag reply (call 112 now), before any AI call. */
   | { type: "answer"; text: string; urgent?: boolean }
@@ -113,7 +117,15 @@ export type VoiceAgentReply =
       text: string;
       cycleLog: DayEntry;
       tokensEarned: number;
-    });
+      /** What this turn wrote, and where (backends with direct voice actions). */
+      dateKey?: string;
+      saved?: VoiceSaved;
+      undo?: VoiceUndo;
+    })
+  /** Open a screen: a key of lib/voiceCommands.ts#voiceRoutes. */
+  | { type: "open"; screen: string; text: string }
+  | { type: "habit_result"; habit: { id: string; title: string; streak: number }; text: string }
+  | { type: "undo_result"; text: string };
 
 export type CheckinCallMode = "once" | "period_daily";
 
@@ -174,16 +186,27 @@ export const voiceAgentApi = {
     confirmed?: boolean,
     /** The last few turns, so follow-ups ("why?", "and tomorrow?") make sense. Older backends ignore it. */
     history?: { role: "user" | "assistant"; text: string }[],
+    /**
+     * `screens` (the keys this build can open) switches on direct actions:
+     * the agent saves, opens, ticks and undoes in the same turn. Without it,
+     * or on an older backend, it proposes a log and waits for a yes.
+     */
+    actions?: { screens: string[]; role: "owner" | "viewer"; undo?: VoiceUndo },
   ) =>
     apiRequest<VoiceAgentReply>("/api/voice-agent/converse", {
-      body: JSON.stringify({ transcript, language, pendingAction, confirmed, history }),
+      body: JSON.stringify({ transcript, language, pendingAction, confirmed, history, ...actions }),
       method: "POST",
     }).then((reply) => {
       // Most turns change nothing, so this endpoint isn't in MUTATION_TOPICS;
       // only a confirmed action wrote a cycle log on the server.
-      if (reply.type === "action_result") emitDataChange("cycle", "dashboard");
+      if (reply.type === "action_result" || reply.type === "undo_result") emitDataChange("cycle", "dashboard");
+      if (reply.type === "habit_result") emitDataChange("habits", "dashboard");
       return reply;
     }),
+
+  /** Takes back the last voice save (the Undo button, or a spoken "undo"). */
+  undo: (undo: VoiceUndo) =>
+    apiRequest<{ undone: boolean }>("/api/voice-agent/undo", { body: JSON.stringify({ undo }), method: "POST" }),
 
   /** This user's recurring check-in call preference (fired automatically by
    * the backend's cron scheduler, not by the app). */
@@ -322,7 +345,8 @@ export const speechApi = {
    * Uploads a short recorded voice clip and returns its transcript, so the
    * caller can drop the text straight into a chat input.
    */
-  transcribe: async (localUri: string, languageCode?: LanguageCode) => {
+  /** `unknown` lets speech-to-text detect the language (returned as `languageCode`). */
+  transcribe: async (localUri: string, languageCode?: LanguageCode | "unknown") => {
     const fileName = localUri.split("/").pop()?.split("?")[0] || "recording.m4a";
     const formData = new FormData();
     if (languageCode) formData.append("languageCode", languageCode);

@@ -10,6 +10,7 @@ import { Platform } from "react-native";
 import { alert } from "../lib/alert";
 import { deleteRecording } from "../lib/audio";
 import { startWebMicLevel } from "../lib/webMicLevel";
+import { endVoiceAssistant } from "../lib/voiceSession";
 import { showPermissionModal } from "../lib/modal-host";
 import { getFriendlyErrorMessage, speechApi, type LanguageCode } from "../lib/api";
 
@@ -18,11 +19,17 @@ const SILENCE_DB_THRESHOLD = -45;
 // phrases, short enough that a turn doesn't feel laggy.
 const SILENCE_TIMEOUT_MS = 1500;
 const START_GRACE_MS = 1200;
+// Nobody has spoken yet: wait this long before calling it a silent round, so
+// there's time to think of what to say after voice mode opens.
+const NO_SPEECH_TIMEOUT_MS = 7000;
 const METERING_POLL_MS = 100;
 const MAX_RECORDING_MS = 20000;
 // After this many voice-mode recordings in a row with no speech in them,
 // stop re-arming the mic until the person taps it (no endless listening).
 const SILENT_ROUNDS_BEFORE_PAUSE = 2;
+// The assistant stays around while someone reads a page, so it waits longer
+// (about half a minute). Not for ever: an open mic would pick up the room.
+const ASSISTANT_SILENT_ROUNDS = 4;
 // How long a voice-mode failure stays visible inline before the "always
 // listening" loop resumes on its own — long enough to read a short line.
 const VOICE_ERROR_DISPLAY_MS = 3500;
@@ -47,14 +54,21 @@ interface UseVoiceInputOptions {
   language: LanguageCode;
   voiceMode: boolean;
   /**
+   * The app-wide voice assistant: speech-to-text works out the language, so
+   * someone with the app in English can just speak Hindi. Any other mic use
+   * ends the assistant first.
+   */
+  assistant?: boolean;
+  /**
    * `fromVoiceMode` is whether the recording was started in voice mode, so a
    * caller can drop a transcript that lands after the person left voice mode
    * instead of starting a new turn with it.
    */
-  onTranscript: (transcript: string, info: { fromVoiceMode: boolean }) => void;
+  onTranscript: (transcript: string, info: { fromVoiceMode: boolean; detectedLanguage: string | null }) => void;
 }
 
-export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInputOptions) {
+export function useVoiceInput({ language, voiceMode, assistant = false, onTranscript }: UseVoiceInputOptions) {
+  const detect = assistant && (language === "en-IN" || language === "hi-IN");
   const recorder = useAudioRecorder(RECORDER_OPTIONS);
   const recorderState = useAudioRecorderState(recorder, METERING_POLL_MS);
   // Read through a ref: callers pass an inline callback, and depending on it
@@ -168,17 +182,17 @@ export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInp
     if (voiceMode && meteringSeenRef.current && !heardSpeechRef.current) {
       deleteRecording(uri);
       silentRoundsRef.current += 1;
-      if (silentRoundsRef.current >= SILENT_ROUNDS_BEFORE_PAUSE) setListeningPaused(true);
+      if (silentRoundsRef.current >= (assistant ? ASSISTANT_SILENT_ROUNDS : SILENT_ROUNDS_BEFORE_PAUSE)) setListeningPaused(true);
       return;
     }
     silentRoundsRef.current = 0;
 
     setIsTranscribing(true);
     try {
-      const result = await speechApi.transcribe(uri, language);
+      const result = await speechApi.transcribe(uri, voiceMode && detect ? "unknown" : language);
       const transcript = result.transcript.trim();
       if (transcript) {
-        onTranscriptRef.current(transcript, { fromVoiceMode });
+        onTranscriptRef.current(transcript, { fromVoiceMode, detectedLanguage: result.languageCode });
       } else if (voiceMode) {
         reportVoiceError("Didn't catch that — try again somewhere quieter.");
       } else {
@@ -195,7 +209,7 @@ export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInp
       deleteRecording(uri);
       setIsTranscribing(false);
     }
-  }, [clearSilenceTimer, clearMaxDurationTimer, language, recorder, reportVoiceError, stopWebMeter, voiceMode]);
+  }, [assistant, clearSilenceTimer, clearMaxDurationTimer, detect, language, recorder, reportVoiceError, stopWebMeter, voiceMode]);
 
   // Live amplitude tracking + auto-submit after SILENCE_TIMEOUT_MS of quiet (voice mode only).
   // The countdown always runs and only resets while actual speech is detected, so
@@ -228,6 +242,7 @@ export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInp
     }
     // Give the user a beat to start talking before the countdown can fire the first time.
     if (recorderState.durationMillis < START_GRACE_MS) return;
+    if (meteringSeenRef.current && !heardSpeechRef.current && recorderState.durationMillis < NO_SPEECH_TIMEOUT_MS) return;
     if (!silenceTimerRef.current) {
       silenceTimerRef.current = setTimeout(() => {
         silenceTimerRef.current = null;
@@ -265,9 +280,16 @@ export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInp
     // moment the user tapped again.
     if (isTranscribing) return;
 
+    if (!assistant) endVoiceAssistant();
     clearVoiceError();
     const { granted } = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
     if (!granted) {
+      if (voiceMode) {
+        // The overlay is a Modal, so a second one can stay hidden behind it.
+        setVoiceError("Allow the microphone in Settings to talk with Nura.");
+        setListeningPaused(true);
+        return;
+      }
       showPermissionModal({
         title: "Microphone access needed",
         message: "Enable microphone access in Settings to use voice input.",
@@ -310,7 +332,7 @@ export function useVoiceInput({ language, voiceMode, onTranscript }: UseVoiceInp
         void stopAndTranscribe();
       }, MAX_RECORDING_MS);
     }
-  }, [clearMaxDurationTimer, clearVoiceError, isTranscribing, recorder, recorderState.isRecording, reportVoiceError, stopAndTranscribe, stopWebMeter, voiceMode]);
+  }, [assistant, clearMaxDurationTimer, clearVoiceError, isTranscribing, recorder, recorderState.isRecording, reportVoiceError, stopAndTranscribe, stopWebMeter, voiceMode]);
 
   useEffect(() => {
     return () => {

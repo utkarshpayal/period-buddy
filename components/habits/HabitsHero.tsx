@@ -70,17 +70,18 @@ export function HabitsHero({
       <View className="flex-row items-center">
         <View className="flex-1 pr-4" style={{ minWidth: 0 }} accessible accessibilityLabel={`Today's tree. ${title}. ${line}`}>
           <Text
-            style={{ fontSize: 11.5, fontWeight: "800", letterSpacing: 1, color: colors.success, fontFamily: fonts.heading }}
+            style={{ fontSize: 13, fontWeight: "600", color: colors.success, fontFamily: fonts.heading }}
             maxFontSizeMultiplier={1.3}
           >
-            TODAY&apos;S TREE
+            Today&apos;s tree
           </Text>
           <Text
-            numberOfLines={1}
+            numberOfLines={3}
             maxFontSizeMultiplier={1.3}
             style={{
               marginTop: 4,
-              fontSize: 24,
+              fontSize: 22,
+              lineHeight: 28,
               fontWeight: "800",
               letterSpacing: -0.6,
               color: colors.foreground,
@@ -92,7 +93,7 @@ export function HabitsHero({
           </Text>
           <Text
             className="mt-1 text-xs leading-5"
-            numberOfLines={2}
+            numberOfLines={3}
             maxFontSizeMultiplier={1.4}
             style={{ color: colors.mutedText, fontFamily: fonts.body }}
           >

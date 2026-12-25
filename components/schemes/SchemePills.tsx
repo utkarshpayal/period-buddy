@@ -40,8 +40,8 @@ export function SchemePills({
   );
   return (
     <View className="flex-row items-center flex-wrap" style={[{ gap: 6 }, style]}>
-      {pill(level, softTints.lavender)}
-      {shortName ? pill(shortName, softTints.amber) : null}
+      {pill(level, softTints.pink)}
+      {shortName ? pill(shortName, colors.surfaceSoft) : null}
     </View>
   );
 }

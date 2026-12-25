@@ -13,8 +13,11 @@ type Listener = (toast: ToastRequest) => void;
 const listeners: Listener[] = [];
 let nextId = 1;
 
-export function registerToastListener(fn: Listener) {
-  listeners.push(fn);
+export function registerToastListener(fn: Listener, root = false) {
+  // The root host stays at the bottom, even when it mounts after a sheet that
+  // was open from the first frame.
+  if (root) listeners.unshift(fn);
+  else listeners.push(fn);
   return () => {
     const index = listeners.lastIndexOf(fn);
     if (index !== -1) listeners.splice(index, 1);

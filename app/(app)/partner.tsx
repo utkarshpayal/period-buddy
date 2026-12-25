@@ -1,5 +1,4 @@
 import { useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   RefreshControl,
@@ -13,10 +12,10 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { alert } from "../../lib/alert";
-import { ScreenHeader } from "../../components/ScreenHeader";
+import { ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
 import { SkeletonBlock, SkeletonCard } from "../../components/Skeleton";
 import { useTheme } from "../../components/theme";
-import { getShadow, getSoftTints } from "../../components/ui-tokens";
+import { getShadow } from "../../components/ui-tokens";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useDataRefresh } from "../../hooks/useDataRefresh";
 import { PaywallModal } from "../../components/subscription/PaywallModal";
@@ -39,7 +38,10 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Icon } from "../../components/Icon";
 import { Button } from "../../components/Button";
 import { SendButton } from "../../components/SendButton";
-import { FilterChips } from "../../components/FilterChips";
+import { EmptyState } from "../../components/EmptyState";
+import { IdentityCard } from "../../components/IdentityCard";
+import { ListGroup, ListRow } from "../../components/ListGroup";
+import { SegmentedControl } from "../../components/SegmentedControl";
 
 const DEFAULT_PERMS: PartnerPermissions = {
   shareCyclePhase: true,
@@ -61,7 +63,9 @@ export default function Partner() {
   const [loadError, setLoadError] = useState<unknown>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<"info" | "invite" | "access" | "chat">("info");
+  const [pickedTab, setActiveTab] = useState<"info" | "chat">("info");
+  // The partner can disconnect while the chat is open.
+  const activeTab = profile?.isConnected ? pickedTab : "info";
 
   // Invite
   const [generatingCode, setGeneratingCode] = useState(false);
@@ -88,8 +92,6 @@ export default function Partner() {
     retryMessage,
     receiveMessage,
   } = usePartnerChat({ setMessages: setChatMessages, onLocked: () => setPaywallVisible(true) });
-
-  const softTints = getSoftTints(colors);
 
   const load = useCallback(async () => {
     try {
@@ -189,7 +191,6 @@ export default function Partner() {
       const result = await partnerApi.generateInviteCode();
       setInviteCode(result.inviteCode);
       setProfile((p) => p ? { ...p, inviteCode: result.inviteCode } : p);
-      alert("Code Generated 🎉", `Your private sync key is:\n${result.inviteCode}\n\nShare this with your partner to connect.`);
     } catch (err) {
       if (isFeatureLockedError(err)) {
         setPaywallVisible(true);
@@ -212,7 +213,7 @@ export default function Partner() {
   const handleNativeShare = async () => {
     if (!inviteCode) return;
     await shareWithAppLink(
-      `Connect with me on Nura as my wellness support buddy. Use our private authentication key: ${inviteCode}`,
+      `Join me on Nura, so you know how to support me through my cycle. My invite code: ${inviteCode}`,
       `partner-connect?code=${inviteCode}`,
     );
   };
@@ -262,7 +263,7 @@ export default function Partner() {
               );
               setInviteCode("");
               setChatMessages([]);
-              setActiveTab("invite");
+              setActiveTab("info");
             } catch (err) {
               alert("Couldn't disconnect", getFriendlyErrorMessage(err));
             }
@@ -279,7 +280,7 @@ export default function Partner() {
   };
 
   const isConnected = profile?.isConnected ?? false;
-  const partnerName = partnerDisplayName(profile) ?? "Your Partner";
+  const partnerName = partnerDisplayName(profile) ?? "Your partner";
 
   return (
     <>
@@ -288,40 +289,27 @@ export default function Partner() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={8}
         >
         <ScreenHeader
           title="Partner Sync"
           onBack={() => router.back()}
-          right={
-            isConnected ? (
-              <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ backgroundColor: softTints.emerald }}>
-                <View className="w-2 h-2 rounded-full" style={{ backgroundColor: colors.success }} />
-                <Text className="text-xs font-black" style={{ color: colors.success, fontFamily: fonts.body }}>Connected</Text>
-              </View>
-            ) : inviteCode ? (
-              <View className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ backgroundColor: softTints.pink }}>
-                <View className="w-2 h-2 rounded-full" style={{ backgroundColor: colors.primary }} />
-                <Text className="text-xs font-black" style={{ color: colors.primary, fontFamily: fonts.body }}>Invite Pending</Text>
-              </View>
-            ) : null
-          }
         />
 
-        {/* Tab pills */}
-        <View className="mt-5">
-          <FilterChips
-            options={[
-              { key: "info", label: "Overview" },
-              { key: "invite", label: "Link partner" },
-              { key: "access", label: "Permissions" },
-              { key: "chat", label: "Private chat" },
-            ]}
-            value={activeTab}
-            onChange={(key: string) => setActiveTab(key as any)}
-          />
-        </View>
+        {/* Chat needs a partner, so there's nothing to switch between until then. */}
+        {isConnected ? (
+          <View style={{ marginHorizontal: 24, marginTop: 8 }}>
+            <SegmentedControl
+              segments={[
+                { key: "info", label: "Sharing" },
+                { key: "chat", label: "Chat" },
+              ]}
+              value={activeTab}
+              onChange={setActiveTab}
+            />
+          </View>
+        ) : null}
 
         <ScrollView
           ref={chatScrollRef}
@@ -371,213 +359,89 @@ export default function Partner() {
               </LoadingErrorState>
             ) : (
             <>
-            {/* ── OVERVIEW ── */}
             {activeTab === "info" && (
-              <View className="gap-5">
-                {isConnected && (
-                  <View
-                    className="flex-row items-center p-4 rounded-2xl border gap-3"
-                    style={{ backgroundColor: softTints.emerald, borderColor: colors.successLight }}
-                  >
-                    <View className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: colors.success }} />
-                    <Text className="text-xs font-black flex-1" style={{ color: colors.success, fontFamily: fonts.body }}>
-                      Synced with {partnerName}
-                    </Text>
-                  </View>
-                )}
-
-                {[
-                  { icon: "people-outline", bg: softTints.pink, color: colors.primary, title: "What's Shared", desc: "You choose what your partner sees." },
-                  { icon: "heart-outline", bg: softTints.emerald, color: colors.success, title: "Better Support", desc: "Help them know what care helps." },
-                  { icon: "shield-checkmark-outline", bg: softTints.pink, color: colors.primary, title: "Privacy First", desc: "Change what you share any time." },
-                ].map((card) => (
-                  <View
-                    key={card.title}
-                    className="rounded-3xl p-5 flex-row items-center"
-                    style={{ backgroundColor: colors.surface, ...getShadow(colors, isDark) }}
-                  >
-                    <View className="p-3 rounded-2xl mr-4" style={{ backgroundColor: card.bg }}>
-                      <Icon set="ion" name={card.icon as any} size={20} color={card.color} />
+              <View style={{ gap: 28 }}>
+                {isConnected ? (
+                  <IdentityCard name={partnerName} detail="Connected. Sees only what you switch on below." detailIsUserText={false} />
+                ) : (
+                  <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 20, gap: 18, ...getShadow(colors, isDark) }}>
+                    <View style={{ width: 56, height: 56, borderRadius: 18, borderCurve: "continuous", alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryLight }}>
+                      <Icon set="ion" name="heart-outline" size={26} color={colors.primaryDark} />
                     </View>
-                    <View className="flex-1">
-                      <Text className="text-sm font-black tracking-tight" style={{ color: colors.foreground, fontFamily: fonts.heading }}>
-                        {card.title}
+                    <View>
+                      <Text accessibilityRole="header" style={{ fontSize: 22, lineHeight: 28, fontWeight: "800", letterSpacing: -0.5, color: colors.foreground, fontFamily: fonts.heading }}>
+                        {inviteCode ? "Send them your code" : "Let someone close support you"}
                       </Text>
-                      <Text className="text-xs mt-1 leading-4" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                        {card.desc}
+                      <Text style={{ marginTop: 6, fontSize: 14.5, lineHeight: 21, color: colors.mutedText, fontFamily: fonts.body }}>
+                        {inviteCode
+                          ? "They enter it after signing up. You'll be connected right away."
+                          : "They see where you are in your cycle and how to help. You choose what's shared."}
                       </Text>
                     </View>
-                  </View>
-                ))}
-
-                <Button
-                  label={isConnected ? "Manage permissions" : "Set up sync"}
-                  onPress={() => setActiveTab(isConnected ? "access" : "invite")}
-                  fullWidth
-                  style={{ marginTop: 16 }}
-                />
-              </View>
-            )}
-
-            {/* ── INVITE / CONNECT ── */}
-            {activeTab === "invite" && (
-              <View className="gap-5">
-                {/* Generate code section */}
-                <View
-                  className="rounded-3xl p-6 items-center"
-                  style={{ backgroundColor: colors.surface, ...getShadow(colors, isDark) }}
-                >
-                  <View className="p-4 rounded-2xl mb-4" style={{ backgroundColor: softTints.pink }}>
-                    <Icon set="mci" name="heart-flash" size={32} color={colors.primary} />
-                  </View>
-                  <Text className="text-base font-black tracking-tight" style={{ color: colors.foreground, fontFamily: fonts.heading }}>
-                    Invite Your Partner
-                  </Text>
-                  <Text className="text-xs text-center mt-1.5 leading-4 px-4" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                    Share an invite code so your partner can connect.
-                  </Text>
-
-                  {inviteCode ? (
-                    <View className="w-full mt-6 gap-3">
-                      <LinearGradient
-                        colors={[colors.surface, colors.primaryLight]}
-                        start={{ x: 0, y: 0 }}
-                        end={{ x: 1, y: 1 }}
-                        className="p-4 rounded-xl border"
-                        style={{ borderColor: `${colors.primary}30` }}
-                      >
-                        <Text className="text-[11.5px] text-center font-bold uppercase" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                          Your Secure Sync Key
-                        </Text>
-                        <Text className="text-center text-xl font-black mt-1 tracking-widest" style={{ color: colors.primary, fontFamily: fonts.mono }}>
-                          {inviteCode}
-                        </Text>
-                      </LinearGradient>
-
-                      <TouchableOpacity
-                        activeOpacity={0.8}
-                        onPress={handleNativeShare}
-                        className="w-full rounded-xl py-3.5 items-center justify-center border"
-                        style={{ backgroundColor: softTints.pink, borderColor: `${colors.primary}30` }}
-                      >
-                        <Text className="text-xs font-bold" style={{ color: colors.primary, fontFamily: fonts.body }}>
-                          Share Invite Code
-                        </Text>
-                      </TouchableOpacity>
-
-                      <TouchableOpacity onPress={handleGenerateCode} className="mt-1 py-1">
-                        <Text className="text-center text-xs font-bold underline" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                          Generate new code
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  ) : (
-                    <Button label="Generate invite code" onPress={handleGenerateCode} loading={generatingCode} fullWidth style={{ marginTop: 24 }} />
-                  )}
-                      {/* Connect using a code block has been removed, connection is now handled during login/signup */}
-                </View>
-              </View>
-            )}
-
-            {/* ── PERMISSIONS ── */}
-            {activeTab === "access" && (
-              <View className="gap-4 pt-1">
-                <View
-                  className="flex-row items-center gap-3 p-4 rounded-2xl border"
-                  style={{ backgroundColor: isConnected ? softTints.emerald : colors.surface, borderColor: colors.border }}
-                >
-                  <View className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: isConnected ? colors.success : colors.mutedText }} />
-                  <Text className="text-xs font-black flex-1" style={{ color: colors.foreground, fontFamily: fonts.body }}>
-                    Partner: {isConnected ? `● ${partnerName} is linked` : "No partner connected yet"}
-                  </Text>
-                </View>
-
-                <Text className="text-xs font-black tracking-widest uppercase mt-3 px-1" style={{ color: colors.primary, fontFamily: fonts.heading }}>
-                    Sharing Permissions
-                </Text>
-
-                <View
-                  className="flex-row items-start p-3.5 rounded-2xl border gap-2.5"
-                  style={{ backgroundColor: softTints.pink, borderColor: colors.border }}
-                >
-                  <Icon set="ion" name="shield-checkmark-outline" size={15} color={colors.primary} style={{ marginTop: 1 }} />
-                  <Text className="flex-1 text-xs font-semibold leading-4" style={{ color: colors.foreground, fontFamily: fonts.body }}>
-                    You&apos;re in control — change these anytime, and disconnecting removes access immediately.
-                  </Text>
-                </View>
-
-                <View
-                  className="rounded-3xl p-4 gap-4"
-                  style={{ backgroundColor: colors.surface, ...getShadow(colors, isDark) }}
-                >
-                  {[
-                    { key: "shareCyclePhase" as const, title: "Cycle Phase", desc: "Current phase and days to next period.", value: perms.shareCyclePhase },
-                    { key: "shareSymptoms" as const, title: "Symptoms", desc: "Mood, energy and flow.", value: perms.shareSymptoms },
-                    { key: "shareIntimacyLog" as const, title: "Intimacy Notes", desc: "Very personal. Off by default.", value: perms.shareIntimacyLog },
-                    { key: "shareAlerts" as const, title: "Care Alerts", desc: "A gentle heads-up before your period.", value: perms.shareAlerts },
-                    { key: "shareReports" as const, title: "Health Reports", desc: "Let care tips use your uploaded reports too. Off by default.", value: perms.shareReports },
-                  ].map((item, i, arr) => (
-                    <View key={item.key}>
-                      <View className="flex-row justify-between items-center">
-                        <View className="flex-1 pr-4">
-                          <Text className="text-xs font-extrabold" style={{ color: colors.foreground, fontFamily: fonts.heading }}>
-                            {item.title}
-                          </Text>
-                          <Text className="text-xs mt-0.5 font-medium leading-3.5" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                            {item.desc}
+                    {inviteCode ? (
+                      <>
+                        <View style={{ borderRadius: 18, borderCurve: "continuous", paddingVertical: 16, alignItems: "center", backgroundColor: colors.primaryLight }}>
+                          <Text userText selectable adjustsFontSizeToFit numberOfLines={1} style={{ fontSize: 26, fontWeight: "800", letterSpacing: 3, color: colors.primaryDark, fontFamily: fonts.mono }}>
+                            {inviteCode}
                           </Text>
                         </View>
-                        <Switch
-                          value={item.value}
-                          onValueChange={(v) => updatePerm(item.key, v)}
-                          trackColor={{ false: colors.border, true: colors.success }}
-                          thumbColor={colors.surface}
-                          ios_backgroundColor={colors.border}
-                        />
-                      </View>
-                      {i < arr.length - 1 && (
-                        <View className="h-[1px] w-full mt-4" style={{ backgroundColor: colors.border }} />
-                      )}
-                    </View>
-                  ))}
+                        <View style={{ gap: 4 }}>
+                          <Button label="Share invite" icon="share-outline" onPress={handleNativeShare} fullWidth />
+                          <Button label="Get a new code" variant="ghost" size="md" onPress={handleGenerateCode} loading={generatingCode} fullWidth />
+                        </View>
+                      </>
+                    ) : (
+                      <Button label="Create invite code" onPress={handleGenerateCode} loading={generatingCode} fullWidth />
+                    )}
+                  </View>
+                )}
+
+                <View>
+                  <SectionHeader title={isConnected ? "What you share" : "What they'll see"} subtitle="Change this any time." />
+                  <ListGroup>
+                    {[
+                      { key: "shareCyclePhase" as const, icon: "sync-outline" as const, title: "Cycle phase", desc: "Your phase and days to next period" },
+                      { key: "shareSymptoms" as const, icon: "pulse-outline" as const, title: "Symptoms", desc: "Mood, energy and flow" },
+                      { key: "shareAlerts" as const, icon: "notifications-outline" as const, title: "Period heads-up", desc: "A gentle note before your period" },
+                      { key: "shareReports" as const, icon: "document-text-outline" as const, title: "Health reports", desc: "Care tips can use your uploaded reports" },
+                      { key: "shareIntimacyLog" as const, icon: "lock-closed-outline" as const, title: "Intimacy notes", desc: "Very personal, so off unless you want it" },
+                    ].map((item) => (
+                      <ListRow
+                        key={item.key}
+                        icon={item.icon}
+                        iconColor={perms[item.key] ? colors.primaryDark : colors.mutedText}
+                        iconBg={perms[item.key] ? colors.primaryLight : colors.surfaceSoft}
+                        title={item.title}
+                        description={item.desc}
+                        right={
+                          <Switch
+                            {...({ activeThumbColor: "#FFFFFF" } as object)}
+                            value={perms[item.key]}
+                            onValueChange={(v) => updatePerm(item.key, v)}
+                            trackColor={{ false: colors.border, true: colors.primary }}
+                            thumbColor="#FFFFFF"
+                            ios_backgroundColor={colors.border}
+                            accessibilityLabel={item.title}
+                          />
+                        }
+                      />
+                    ))}
+                  </ListGroup>
                 </View>
 
-                {isConnected && (
-                  <TouchableOpacity
-                    activeOpacity={0.85}
-                    onPress={handleDisconnect}
-                    className="mt-2 rounded-2xl py-3.5 items-center justify-center border"
-                    style={{ backgroundColor: colors.dangerLight, borderColor: colors.danger }}
-                  >
-                    <Text className="text-xs font-bold" style={{ color: colors.danger, fontFamily: fonts.body }}>
-                      Disconnect Partner
-                    </Text>
+                {isConnected ? (
+                  <TouchableOpacity accessibilityRole="button" onPress={handleDisconnect} style={{ minHeight: 48, marginTop: -8, alignItems: "center", justifyContent: "center" }}>
+                    <Text style={{ color: colors.danger, fontSize: 14, fontWeight: "700", fontFamily: fonts.body }}>Disconnect partner</Text>
                   </TouchableOpacity>
-                )}
+                ) : null}
               </View>
             )}
 
             {/* ── CHAT ── */}
             {activeTab === "chat" && (
               <View className="gap-4 pb-28">
-                {!isConnected ? (
-                  <View className="items-center py-16">
-                    <Icon set="mci" name="account-heart-outline" size={48} color={colors.mutedText} />
-                    <Text className="mt-4 text-sm font-bold text-center" style={{ color: colors.foreground, fontFamily: fonts.heading }}>
-                      No partner connected
-                    </Text>
-                    <Text className="mt-2 text-xs text-center" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                      Link a partner first to start messaging.
-                    </Text>
-                    <Button label="Link partner" onPress={() => setActiveTab("invite")} size="md" style={{ marginTop: 20 }} />
-                  </View>
-                ) : chatMessages.length === 0 ? (
-                  <View className="items-center py-12">
-                    <Icon set="mci" name="chat-outline" size={40} color={colors.mutedText} />
-                    <Text className="mt-3 text-xs text-center" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                      No messages yet. Say hello! 👋
-                    </Text>
-                  </View>
+                {chatMessages.length === 0 ? (
+                  <EmptyState compact icon="chat-outline" title="No messages yet" message={`Say hi to ${partnerName}. Only the two of you see this chat.`} />
                 ) : (
                   chatMessages.map((msg, i) => {
                     const isPartner = msg.sender === "partner";
@@ -591,9 +455,8 @@ export default function Partner() {
                             opacity: msg.status === "failed" ? 0.6 : 1,
                           }}
                         >
-                          <Text
-                            className="text-xs font-medium leading-5"
-                            style={{ color: isPartner ? colors.foreground : "#FFFFFF", fontFamily: fonts.body }}
+                          <Text userText
+                                                        style={{ fontSize: 14.5, lineHeight: 21, color: isPartner ? colors.foreground : "#FFFFFF", fontFamily: fonts.body }}
                           >
                             {msg.text}
                           </Text>
@@ -622,7 +485,7 @@ export default function Partner() {
           >
             <TextInput
               accessibilityLabel="Private message to your partner"
-              placeholder="Send a private message..."
+              placeholder="Write a message"
               placeholderTextColor={colors.mutedText}
               value={typedMessage}
               onChangeText={setTypedMessage}

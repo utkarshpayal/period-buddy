@@ -3,25 +3,25 @@ import React, { useRef, useEffect } from "react";
 import { StyleSheet, TouchableOpacity } from "react-native";
 import { useTheme } from "../../../components/theme";
 import { genZLabel, useGenZMode } from "../../../components/genz-mode";
-import { CenterAvatarTabIcon, TabBarItem } from "../../../components/TabBarItem";
+import { TabBarItem } from "../../../components/TabBarItem";
 
 import { useAuth } from "../../../components/auth-context";
 import { OnboardingFlow, type OnboardingValues } from "../../../components/onboarding/OnboardingFlow";
 import { submitCycleSettings, submitOnboarding, type AuthUser } from "../../../lib/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { authApi } from "../../../lib/api";
+import { guardRoute } from "../../../lib/launchGuard";
 
 
 
 type DashboardTab = {
   name: string;
   label: string;
-  iconFocused?: string;
-  iconUnfocused?: string;
-  /** The raised voice-assistant avatar instead of an icon. */
-  center?: boolean;
+  iconFocused: string;
+  iconUnfocused: string;
 };
 
+// Her own health first (today, tracking, care), then other people, then account.
 const DASHBOARD_TABS: DashboardTab[] = [
   {
     name: "home",
@@ -36,18 +36,16 @@ const DASHBOARD_TABS: DashboardTab[] = [
     iconUnfocused: "calendar-outline",
   },
   {
-    name: "ai-chat",
-    label: "Nura AI",
-    center: true,
-  },
-  // Care replaced Community here: with few people posting, a feed tab looks
-  // empty, while doctors and reports are what people come back for.
-  // Community is still a screen (deep links, Explore → Community).
-  {
     name: "care",
     label: "Care",
     iconFocused: "medkit",
     iconUnfocused: "medkit-outline",
+  },
+  {
+    name: "community",
+    label: "Community",
+    iconFocused: "people",
+    iconUnfocused: "people-outline",
   },
   {
     name: "profile",
@@ -166,9 +164,7 @@ export default function DashboardLayout() {
         headerShown: false,
         tabBarShowLabel: false,
         // Soft & airy: a full-width bar with a generous rounded top (like a
-        // raised bottom sheet) and a soft upward shadow — roomier and more
-        // premium than a flat strip, without the cramped feel of a fully
-        // detached pill around the protruding center avatar.
+        // raised bottom sheet) and a soft upward shadow.
         tabBarStyle: {
           position: "absolute",
           left: 0,
@@ -178,18 +174,18 @@ export default function DashboardLayout() {
           paddingBottom: Math.max(insets.bottom, 12),
           paddingTop: 12,
           backgroundColor: colors.surface,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
           // A hairline edges the bar; in dark mode it is all that lifts it off the page.
           borderTopWidth: StyleSheet.hairlineWidth,
           borderColor: colors.border,
           overflow: "visible",
           // Soft upward ambient shadow so the sheet lifts off the content.
-          elevation: 22,
+          elevation: 8,
           shadowColor: isDark ? "#000000" : colors.shadow,
-          shadowOffset: { width: 0, height: -6 },
-          shadowOpacity: isDark ? 0.45 : 0.08,
-          shadowRadius: 20,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: isDark ? 0.3 : 0.04,
+          shadowRadius: 10,
         },
         tabBarItemStyle: { height: 48 },
       }}
@@ -200,20 +196,16 @@ export default function DashboardLayout() {
           name={tab.name}
           listeners={{
             tabPress: (e) => {
-              if (tab.name === "ai-chat") {
-                // The Nura AI home (chats, topics, type or tap the mic).
-                // Pushed rather than switching to the tab, which only
-                // redirects: a redirect mid tab-press corrupts the stack on
-                // Android.
-                e.preventDefault();
-                router.push("/(app)/qa-history");
-              }
+              // Paused or Coming soon in the CMS: its sheet, not the feed.
+              if (tab.name === "community" && guardRoute("/(app)/community")) e.preventDefault();
             },
           }}
           options={{
             tabBarButton: (props) => {
+              // No href: on web a link's own click reloads the whole page,
+              // which also skipped the tabPress listener above.
               const cleanProps = Object.fromEntries(
-                Object.entries(props).filter(([_, value]) => value !== null)
+                Object.entries(props).filter(([key, value]) => value !== null && key !== "href")
               );
               return (
                 <TouchableOpacity
@@ -224,21 +216,19 @@ export default function DashboardLayout() {
               );
             },
             tabBarIcon: ({ focused }) =>
-              tab.center ? (
-                <CenterAvatarTabIcon />
-              ) : (
-                <TabBarItem
-                  focused={focused}
-                  iconFocused={tab.iconFocused as string}
-                  iconUnfocused={tab.iconUnfocused as string}
-                  label={genZLabel(tab.label, genZModeEnabled)}
-                />
-              ),
+              (
+              <TabBarItem
+                focused={focused}
+                iconFocused={tab.iconFocused}
+                iconUnfocused={tab.iconUnfocused}
+                label={genZLabel(tab.label, genZModeEnabled)}
+              />
+            ),
           }}
         />
       ))}
-      {/* Still a route (deep links, Explore), just not a tab. */}
-      <Tabs.Screen name="community" options={{ href: null }} />
+      {/* Still a route (old links), just not a tab: Nura is in the corner (VoiceLauncher). */}
+      <Tabs.Screen name="ai-chat" options={{ href: null }} />
     </Tabs>
   );
 }

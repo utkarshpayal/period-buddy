@@ -63,6 +63,8 @@ const MUTATION_TOPICS: [RegExp, DataTopic[] | null][] = [
   // "Not for me" only changes the Habits screen's own picks.
   [/^\/api\/habits\/suggestions\//, null],
   [/^\/api\/habits/, ["habits", "dashboard"]],
+  // `converse` emits by hand (most turns change nothing); undo always does.
+  [/^\/api\/voice-agent\/undo/, ["cycle", "dashboard"]],
   [/^\/api\/forest\//, ["forest", "dashboard"]],
   [/^\/api\/consultation/, ["consultations"]],
   [/^\/api\/subscriptions\/coupons/, null],

@@ -43,7 +43,7 @@ export function SchemeCard({ scheme }: { scheme: GovernmentBenefit }) {
         <View style={{ flex: 1, minWidth: 0 }}>
           <SchemePills level={levelLabel} shortName={scheme.shortName} small style={{ marginBottom: 6 }} />
           <Text
-            numberOfLines={2}
+            numberOfLines={3}
             style={{ flexShrink: 1, fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}
           >
             {scheme.name}

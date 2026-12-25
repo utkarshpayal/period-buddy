@@ -56,7 +56,7 @@ export function PostPollView({
         </Text>
         {poll.allowMultiple ? (
           <Text
-            className="text-[11.5px] font-black uppercase tracking-wide"
+            className="text-xs font-semibold"
             style={{ color: colors.mutedText, fontFamily: fonts.body }}
           >
             Multi

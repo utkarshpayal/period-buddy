@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Line, Path, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Line, Path, Rect } from "react-native-svg";
+import { SvgText } from "../TranslatedText";
 import { niceRange } from "../../lib/chartData";
 import { useTheme } from "../theme";
 import { withAlpha } from "../ui-tokens";

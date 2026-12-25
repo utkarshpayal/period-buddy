@@ -1,3 +1,4 @@
+import { AnimatedText } from "../TranslatedText";
 import React, { useEffect } from "react";
 import { View } from "react-native";
 import Animated, {
@@ -64,7 +65,7 @@ export function CycleRing({
   // Progress arc in the current phase's colour, solid.
   const ringColor = {
     period: colors.primary,
-    follicular: colors.accentText,
+    follicular: colors.coral,
     ovulation: colors.secondary,
     luteal: colors.warning,
   }[displayPhase];
@@ -72,7 +73,7 @@ export function CycleRing({
   // to read as text on a light surface).
   const labelColor = {
     period: colors.primaryDark,
-    follicular: colors.accentText,
+    follicular: colors.coralText,
     ovulation: colors.info,
     luteal: colors.warning,
   }[displayPhase];
@@ -109,15 +110,15 @@ export function CycleRing({
   const fertileStart = (ovulationDayPivot - 6) / activeCycleLength;
   const fertileLength = (6 / activeCycleLength) * RING_CIRCUMFERENCE;
 
-  // While late the big value is "N days late", so never "PERIOD IN".
+  // While late the big value is "N days late", so never "Period in".
   const label =
     daysLate > 0 || displayPhase === "period"
-      ? "PERIOD"
+      ? "Period"
       : displayPhase === "ovulation"
-        ? "OVULATION"
+        ? "Ovulation"
         : displayDay >= activePeriodLength + 1 && displayDay < ovulationDayPivot - 5
-          ? "FERTILE IN"
-          : "PERIOD IN";
+          ? "Fertile in"
+          : "Period in";
   const value =
     daysLate > 0
       ? `${daysLate} ${daysLate === 1 ? "day" : "days"} late`
@@ -199,12 +200,12 @@ export function CycleRing({
           gap: 2,
         }}
       >
-        <Roll text={label} height={16} style={{ color: labelColor, fontSize: 12, fontWeight: "700", letterSpacing: 1.2, fontFamily: fonts.body }} />
+        <Roll text={label} height={16} style={{ color: labelColor, fontSize: 13.5, fontWeight: "600", fontFamily: fonts.body }} />
         <Roll
           text={value}
           height={46}
           fit
-          style={{ color: colors.foreground, fontSize: 40, fontWeight: "800", letterSpacing: -1.2, fontVariant: ["tabular-nums"], fontFamily: fonts.heading }}
+          style={{ color: colors.foreground, fontSize: 40, fontWeight: "700", letterSpacing: -1.6, fontVariant: ["tabular-nums"], fontFamily: fonts.heading }}
         />
         {sub ? <Roll text={sub.text} height={16} style={{ color: sub.color, fontSize: 13, fontWeight: sub.bold ? "700" : "400", fontFamily: fonts.body }} /> : null}
       </View>
@@ -216,7 +217,7 @@ export function CycleRing({
 function Roll({ text, height, fit, style }: { text: string; height: number; fit?: boolean; style: object }) {
   return (
     <View style={{ height, alignSelf: "stretch", overflow: "hidden" }}>
-      <Animated.Text
+      <AnimatedText
         key={text}
         entering={rollIn}
         exiting={rollOut}
@@ -226,7 +227,7 @@ function Roll({ text, height, fit, style }: { text: string; height: number; fit?
         style={[{ position: "absolute", left: 0, right: 0, textAlign: "center", lineHeight: height }, style]}
       >
         {text}
-      </Animated.Text>
+      </AnimatedText>
     </View>
   );
 }

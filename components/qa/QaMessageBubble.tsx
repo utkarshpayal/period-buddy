@@ -54,7 +54,7 @@ export const QaMessageBubble = memo(function QaMessageBubble({
           borderBottomRightRadius: 6,
         }}
       >
-        <Text style={{ color: colors.buttonText, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
+        <Text userText style={{ color: colors.buttonText, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
       </LinearGradient>
     );
   }
@@ -90,7 +90,7 @@ export const QaMessageBubble = memo(function QaMessageBubble({
           // Curated Q&A answers (and some AI replies) are rich text.
           <RichContent content={message.text} size="compact" />
         ) : (
-          <Text style={{ color: colors.foreground, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
+          <Text userText style={{ color: colors.foreground, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
         )}
         {isUrgent ? (
           // The reply says "call 112": make that one tap, not a number to remember.
