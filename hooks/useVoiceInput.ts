@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   RecordingPresets,
-  requestRecordingPermissionsAsync,
   setAudioModeAsync,
   useAudioRecorder,
   useAudioRecorderState,
@@ -9,6 +8,7 @@ import {
 import { Platform } from "react-native";
 import { alert } from "../lib/alert";
 import { deleteRecording } from "../lib/audio";
+import { ensureMicPermission } from "../lib/micPermission";
 import { startWebMicLevel } from "../lib/webMicLevel";
 import { endVoiceAssistant } from "../lib/voiceSession";
 import { showPermissionModal } from "../lib/modal-host";
@@ -83,7 +83,7 @@ export function useVoiceInput({ language, voiceMode, assistant = false, onTransc
   // natively (instead of failing in JS) if recording is prepared/started
   // without the permission already granted.
   useEffect(() => {
-    requestRecordingPermissionsAsync().catch(() => {});
+    void ensureMicPermission();
   }, []);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [level, setLevel] = useState(0);
@@ -282,8 +282,7 @@ export function useVoiceInput({ language, voiceMode, assistant = false, onTransc
 
     if (!assistant) endVoiceAssistant();
     clearVoiceError();
-    const { granted } = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
-    if (!granted) {
+    if (!(await ensureMicPermission())) {
       if (voiceMode) {
         // The overlay is a Modal, so a second one can stay hidden behind it.
         setVoiceError("Allow the microphone in Settings to talk with Nura.");

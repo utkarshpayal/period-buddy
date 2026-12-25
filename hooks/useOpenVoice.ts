@@ -1,7 +1,7 @@
-import { requestRecordingPermissionsAsync } from "expo-audio";
 import { useRouter } from "expo-router";
 import { useCallback, useRef } from "react";
 import { guardRoute } from "../lib/launchGuard";
+import { ensureMicPermission } from "../lib/micPermission";
 import { showPermissionModal } from "../lib/modal-host";
 import { useVoiceAssistant, type VoiceView } from "../components/voice/VoiceAssistant";
 import { useSubscriptionAccess } from "./useSubscriptionAccess";
@@ -27,8 +27,7 @@ export function useOpenVoice() {
     }
     openingRef.current = true;
     try {
-      const { granted } = await requestRecordingPermissionsAsync().catch(() => ({ granted: false }));
-      if (granted) {
+      if (await ensureMicPermission()) {
         openAssistant(view);
       } else {
         showPermissionModal({
