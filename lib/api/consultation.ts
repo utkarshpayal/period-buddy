@@ -59,6 +59,8 @@ export type Consultation = {
   rx?: ConsultationRx | null;
   /** When the doctor last saved the prescription. */
   prescribedAt?: string;
+  /** The doctor withdrew the prescription: show it as not to be used. */
+  prescriptionCancelledAt?: string;
   /** 1-5, set once by the patient after a completed session. */
   rating?: number;
   ratedAt?: string;
@@ -150,7 +152,13 @@ export type ConsultationRx = {
   followUp?: string;
 };
 
-export type PrescriptionDocument = { html: string; fileName: string; number: string };
+export type PrescriptionDocument = {
+  html: string;
+  fileName: string;
+  number: string;
+  /** The saved PDF with the digital signature: a 10-minute link. Absent on older backends, null when storage is down. */
+  pdfUrl?: string | null;
+};
 
 export const consultationApi = {
   getDoctors: (search?: string) =>

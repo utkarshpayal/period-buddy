@@ -391,7 +391,34 @@ export type HealthReportCycleStats = {
     sleepHours: ReportTrendPoint[];
     stressLevel: ReportTrendPoint[];
     waterIntake: ReportTrendPoint[];
+    weight?: ReportTrendPoint[];
+    temperature?: ReportTrendPoint[];
   };
+  /** The rest is missing on older backends. */
+  medicationCounts?: ReportCountItem[];
+  history?: ReportCycleHistory;
+  /** One row per logged day; `symptoms` only holds the ones in `symptomCounts`. */
+  calendar?: { dateKey: string; flow: "heavy" | "light" | "medium" | "spotting" | null; symptoms: string[] }[];
+};
+
+export type ReportPeriod = {
+  startKey: string;
+  endKey: string;
+  days: number;
+  heavyDays: number;
+  /** Days to the next period's start; null for the latest one, or when a period in between wasn't logged. */
+  cycleLength: number | null;
+  /** Cut off by the start or end of the range. */
+  partial: boolean;
+};
+export type ReportCycleHistory = {
+  periods: ReportPeriod[];
+  averageCycleLength: number | null;
+  shortestCycle: number | null;
+  longestCycle: number | null;
+  averagePeriodDays: number | null;
+  usualCycle: { min: number; max: number };
+  usualPeriodMaxDays: number;
 };
 
 export type HealthReportResponse = {

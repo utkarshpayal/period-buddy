@@ -4,6 +4,7 @@ import { Platform } from "react-native";
 import { simpleMarkdownToHtml } from "./reportMarkdown";
 import { reportApi, type LanguageCode } from "./api";
 import { buildHealthReportHtml } from "./healthReportHtml";
+import { A4_PAGE } from "./printPage";
 
 const WEB_REPORT_LOADING_HTML =
   '<!doctype html><title>Health summary</title><body style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;padding:40px;color:#66748A">Building your report…</body>';
@@ -86,7 +87,7 @@ export async function generateAndShareHealthReport(
     return { summaryLimit };
   }
 
-  const { uri } = await Print.printToFileAsync({ html, base64: false });
+  const { uri } = await Print.printToFileAsync({ html, base64: false, ...A4_PAGE });
   const canShare = await Sharing.isAvailableAsync();
   if (canShare) {
     await Sharing.shareAsync(uri, {
