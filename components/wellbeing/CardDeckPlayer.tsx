@@ -259,7 +259,7 @@ function CardFace({ card, icon, tint, size, dim }: { card: DeckCard; icon: strin
         <Text
           numberOfLines={2}
           maxFontSizeMultiplier={1.2}
-          style={{ color: tint, fontSize: Math.round(12.5 * scale), fontWeight: "800", letterSpacing: 1.1, textTransform: "uppercase", fontFamily: fonts.body, marginBottom: 10, textAlign: "center" }}
+          style={{ color: tint, fontSize: Math.round(12.5 * scale), fontWeight: "600", fontFamily: fonts.body, marginBottom: 10, textAlign: "center" }}
         >
           {card.kicker}
         </Text>

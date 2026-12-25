@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Notifications from "expo-notifications";
 import { Stack, usePathname, useRootNavigationState, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -22,6 +23,7 @@ import {
 } from "../lib/deeplink";
 import { guardRoute } from "../lib/launchGuard";
 import { openNotificationStoreLink, resolveNotificationTarget } from "../lib/notifications";
+import { isNotificationTap, notificationTapId, parseOpenedTaps, rememberOpenedTap } from "../lib/notificationTap";
 import { emitDataChange } from "../lib/data-sync";
 import "../lib/queryCachePersist";
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -31,6 +33,7 @@ import * as SystemUI from "expo-system-ui";
 import "../global.css";
 import { LinearGradient } from "expo-linear-gradient";
 import { cssInterop } from "nativewind";
+import { loadLanguage } from "../lib/language";
 import { MAX_CONTENT_WIDTH } from "../lib/layout";
 import { ScreenPrivacySync } from "../lib/screenPrivacy";
 import { KeyboardProvider } from "react-native-keyboard-controller";
@@ -45,7 +48,7 @@ captureGoogleRedirect();
 // Web: a push tapped while no tab was open arrives as ?nuraPush=… (public/sw.js).
 captureWebPushTap();
 
-// Web: fades out and removes public/index.html's bear loader (#app-splash),
+// Web: fades out and removes public/index.html's logo loader (#app-splash),
 // the web stand-in for the native splash screen.
 function hideWebSplash() {
   if (Platform.OS !== "web" || typeof document === "undefined") return;
@@ -57,6 +60,9 @@ function hideWebSplash() {
     setTimeout(() => splash.remove(), 260);
   });
 }
+
+// Ids of notification taps already opened on this phone.
+const OPENED_TAPS_KEY = "period-buddy.opened-notification-taps";
 
 // The payload's data fields. The type normally arrives in content.data, but
 // on Android a notification displayed by the FCM SDK itself (app
@@ -79,6 +85,8 @@ function notificationData(response: Notifications.NotificationResponse): Record<
 // treating it as an entry screen then left queued links waiting forever.
 const ENTRY_PATHS = new Set(["/", "/login", "/signup"]);
 
+const BERRY_PATHS = new Set(["/", "/login", "/signup"]);
+
 function isEntryPath(pathname: string, isAuthenticated: boolean) {
   return ENTRY_PATHS.has(pathname) || (!isAuthenticated && pathname === "/partner-connect");
 }
@@ -92,13 +100,12 @@ cssInterop(ExpoImage, { className: "style" });
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // Cross-fade from the splash into the first screen instead of cutting to it.
-// The splash colour (app.json: blush #FBF6F8) is the light theme's
+// The splash colour (app.json: blush #FBF7F9) is the light theme's
 // own `background` tokens, so the fade never passes through black or white.
 SplashScreen.setOptions({ fade: true, duration: 350 });
 
-// The app standardizes on exactly two typefaces (see ThemeFonts in
-// components/theme.tsx): Manrope for all headings/body copy, and IBM Plex
-// Mono for numeric/code-like content. Text without an explicit fontFamily
+// The app uses one typeface, Manrope (see ThemeFonts in components/theme.tsx).
+// Text without an explicit fontFamily
 // still gets Manrope from lib/react-native-shim.tsx (wired in metro.config.js);
 // `Text.defaultProps` can't do it, React 19 ignores it on function components.
 
@@ -176,14 +183,23 @@ function AppShell() {
   useEffect(() => {
     if (Platform.OS === "web") return;
 
-    function handleResponse(response: Notifications.NotificationResponse) {
-      const id = response.notification.request.identifier;
-      if (handledNotificationIds.current.has(id)) return;
-      handledNotificationIds.current.add(id);
+    async function handleResponse(response: Notifications.NotificationResponse) {
+      const data = notificationData(response);
+      const identifier = response.notification.request.identifier;
       // Otherwise getLastNotificationResponseAsync() keeps returning this
       // same tap on every later launch.
       Notifications.clearLastNotificationResponse();
-      const data = notificationData(response);
+      // Android also reports an ordinary launch here: stay on Home.
+      if (!isNotificationTap(identifier, data)) return;
+      const id = notificationTapId(identifier, data);
+      if (id) {
+        if (handledNotificationIds.current.has(id)) return;
+        handledNotificationIds.current.add(id);
+        // Reopening from Recents can replay a tap from an earlier launch.
+        const opened = parseOpenedTaps(await AsyncStorage.getItem(OPENED_TAPS_KEY).catch(() => null));
+        if (opened.includes(id)) return;
+        AsyncStorage.setItem(OPENED_TAPS_KEY, JSON.stringify(rememberOpenedTap(opened, id))).catch(() => {});
+      }
       // An "Update the app" push opens the Play Store / App Store straight
       // away: it needs no navigator or sign-in.
       if (openNotificationStoreLink(data)) return;
@@ -270,7 +286,8 @@ function AppShell() {
           for phones don't stretch edge to edge. No effect on phones. */}
       {/* While locked, screen readers must not reach the content under the lock. */}
       <View
-        style={{ flex: 1, backgroundColor: colors.background }}
+        // The welcome, login and signup screens are berry edge to edge, also beside the column on wide screens.
+        style={{ flex: 1, backgroundColor: BERRY_PATHS.has(pathname) && !isAuthenticated ? "#2B0A1C" : colors.background }}
         accessibilityElementsHidden={isLocked}
         importantForAccessibility={isLocked ? "no-hide-descendants" : "auto"}
       >
@@ -299,16 +316,15 @@ function AppShell() {
         hidden={isLocked}
       />
       <AppModalHost />
-      <ToastHost />
+      <ToastHost root />
     </>
   );
 }
 
 export default function RootLayout() {
-  // Only the two standard app fonts are loaded — Manrope (headings/body) and
-  // IBM Plex Mono (numeric/code-like content). Don't add more without also
-  // updating ThemeFonts in components/theme.tsx.
-  // The three icon families the app uses are preloaded here too, while the
+  // Manrope is the only text font; don't add more without also updating
+  // ThemeFonts in components/theme.tsx.
+  // The three icon families the app uses are preloaded here, while the
   // splash screen is still up — otherwise @expo/vector-icons loads each icon
   // font lazily on its first render, so icons show blank and pop in a moment
   // after the first screen appears. Add a family here if you start using a new one.
@@ -322,11 +338,14 @@ export default function RootLayout() {
     // under the same name would replace that family. Browsers handle the
     // variable font fine, so web loads it at runtime.
     ...(Platform.OS === "web" ? { Manrope: require("../assets/fonts/Manrope-Variable.ttf") } : {}),
-    "IBM Plex Mono": require("../assets/fonts/IBMPlexMono-Regular.ttf"),
-    "IBMPlexMono-SemiBold": require("../assets/fonts/IBMPlexMono-SemiBold.ttf"),
   });
 
-  if (!fontsLoaded && !fontError) {
+  const [languageReady, setLanguageReady] = useState(false);
+  useEffect(() => {
+    loadLanguage().finally(() => setLanguageReady(true));
+  }, []);
+
+  if ((!fontsLoaded && !fontError) || !languageReady) {
     return null;
   }
 

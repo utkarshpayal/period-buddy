@@ -28,23 +28,22 @@ import {
   PrivacyNote,
   WellbeingCard,
   WellbeingEmpty,
-  WellbeingIntro,
-  type WellbeingToneKey,
 } from "../../components/wellbeing/WellbeingUI";
 import { MedicalReviewBadge } from "../../components/MedicalReviewBadge";
 import { pickMedicalReview } from "../../lib/medicalReview";
 import { Icon } from "../../components/Icon";
+import { HeroCard } from "../../components/HeroCard";
 
 type HygieneCategory = "products" | "daily" | "activities" | "prevention" | "more";
 
 // Each topic's label, default icon and colour (an API resource's own icon wins when it has one).
 // "more" holds CMS tips whose title doesn't clearly belong to one of the four topics.
-const TOPICS: Record<HygieneCategory, { label: string; icon: string; tone: WellbeingToneKey }> = {
-  products: { label: "Products", icon: "water-outline", tone: "rose" },
-  daily: { label: "Daily care", icon: "flower-outline", tone: "mint" },
-  activities: { label: "Activities", icon: "swim", tone: "sky" },
-  prevention: { label: "Prevention", icon: "shield-checkmark-outline", tone: "lavender" },
-  more: { label: "More tips", icon: "bulb-outline", tone: "amber" },
+const TOPICS: Record<HygieneCategory, { label: string; icon: string }> = {
+  products: { label: "Products", icon: "water-outline" },
+  daily: { label: "Daily care", icon: "flower-outline" },
+  activities: { label: "Activities", icon: "swim" },
+  prevention: { label: "Prevention", icon: "shield-checkmark-outline" },
+  more: { label: "More tips", icon: "bulb-outline" },
 };
 
 const MAIN_TOPICS = ["products", "daily", "activities", "prevention"] as const;
@@ -227,7 +226,8 @@ export default function Hygiene() {
   // estimate. The cleanup (fired on tip/tab change or unmount) reports the
   // duration for the tip that was active when the effect was set up.
   useEffect(() => {
-    if (!currentActiveData) return;
+    // Bundled tips aren't on the server, so there is nothing to count.
+    if (!currentActiveData || BUNDLED_TIPS.some((t) => t.id === currentActiveData.id)) return;
     const id = currentActiveData.id;
     const openedAt = Date.now();
     return () => {
@@ -247,12 +247,12 @@ export default function Hygiene() {
       item.videoUrl ? { icon: "play-circle-outline", label: "Video" } : null,
     ].filter((m): m is { icon: string; label: string } => m !== null);
   const activeTopic = TOPICS[currentTab];
-  const activeTone = tones[activeTopic.tone];
+  const activeTone = tones.rose;
 
   const renderTopicCard = (id: HygieneCategory) => {
     const items = itemsByTopic[id];
     const topic = TOPICS[id];
-    const tone = tones[topic.tone];
+    const tone = tones.rose;
     const isSelected = currentTab === id;
     const subtitle = items.length > 1 ? `${items.length} guides` : items[0]?.title ?? "";
     return (
@@ -269,7 +269,7 @@ export default function Hygiene() {
           padding: 16,
           backgroundColor: isSelected ? tone.bg : colors.surface,
           borderWidth: isSelected ? 1.5 : 1,
-          borderColor: isSelected ? tone.fg : colors.border,
+          borderColor: isSelected ? tone.fg : "transparent",
           ...(isSelected ? null : getShadow(colors, isDark)),
         }}
       >
@@ -280,7 +280,7 @@ export default function Hygiene() {
         <Text
           numberOfLines={1}
           maxFontSizeMultiplier={1.3}
-          style={{ color: tone.fg, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body, marginTop: 12 }}
+          style={{ color: tone.fg, fontSize: 13, fontWeight: "600", fontFamily: fonts.body, marginTop: 12 }}
         >
           {topic.label}
         </Text>
@@ -327,9 +327,7 @@ export default function Hygiene() {
             </View>
           )}
 
-          <WellbeingIntro
-            icon="water-outline"
-            tone={tones.sky}
+          <HeroCard
             title="Care that fits your flow"
             body="Pick a topic for simple, safe hygiene tips."
           />

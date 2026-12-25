@@ -22,9 +22,11 @@ import { QaWelcome } from "../../components/qa/QaWelcome";
 import { HeaderIconButton } from "../../components/ScreenHeader";
 import { PaywallModal } from "../../components/subscription/PaywallModal";
 import { useTheme } from "../../components/theme";
-import { useQaConversation, type ChatMessage, type QaVoiceBridge } from "../../hooks/useQaConversation";
+import { useQaConversation, type ChatMessage } from "../../hooks/useQaConversation";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useVoiceChat } from "../../hooks/useVoiceChat";
+import { useOpenVoice } from "../../hooks/useOpenVoice";
+import type { LanguageCode } from "../../lib/api";
 import { getChatTopic, isTopicLocked } from "../../lib/chatTopics";
 import { DEFAULT_SUGGESTED_QUESTIONS, URGENT_SAFETY_SOURCE } from "../../lib/qaFallback";
 import { isFeatureVisible } from "../../lib/appConfig";
@@ -39,8 +41,7 @@ export default function QA() {
   useSecureScreen("qa");
   const { colors, isDark, fonts } = useTheme();
   const router = useRouter();
-  // The dashboard's center avatar tab links here with ?voiceMode=1 so tapping
-  // it drops straight into voice-to-voice instead of the text chat. Opening
+  // Opening
   // a past chat from qa-history.tsx links here with ?sessionId=... instead,
   // which loads that session's messages and continues appending to it.
   // qa-history.tsx's "+ New" button links here with ?new=1 to start a fresh
@@ -49,13 +50,11 @@ export default function QA() {
   // lands on the chat list first instead of jumping straight into a blank
   // chat/topic-picker.
   const {
-    voiceMode: voiceModeParam,
     sessionId: sessionIdParam,
     new: newChatParam,
     topic: topicParam,
     q: questionParam,
   } = useLocalSearchParams<{
-    voiceMode?: string;
     sessionId?: string;
     new?: string;
     topic?: string;
@@ -71,27 +70,26 @@ export default function QA() {
   // scoped to it — no form, just that topic's starter questions.
   const presetTopic = sessionIdParam ? undefined : getChatTopic(topicParam);
 
-  // useVoiceChat needs the conversation's busy flag, and the conversation
-  // needs voice mode, so the conversation reaches voice through this ref.
-  const voiceBridge = useRef<QaVoiceBridge | null>(null);
+  const languageRef = useRef<() => LanguageCode>(() => "en-IN");
   const conversation = useQaConversation({
     sessionIdParam,
     initialTopicId: presetTopic && !isTopicLocked(presetTopic, user?.dateOfBirth) ? presetTopic.id : null,
-    voice: voiceBridge,
+    getLanguage: () => languageRef.current(),
     onPaywall: () => setPaywallVisible(true),
   });
-  const { chatLog, isCompanionTyping, isLoadingSession, activeTopicId, setActiveTopicId, sendQuestion, sendVoiceTurn, retry } = conversation;
+  const { chatLog, isCompanionTyping, isLoadingSession, activeTopicId, setActiveTopicId, sendQuestion, retry } = conversation;
 
+  // Dictation, Listen and the chat's language. Talking hands-free is the
+  // app-wide voice assistant (components/voice/VoiceAssistant.tsx).
   const voice = useVoiceChat({
-    initialVoiceMode: voiceModeParam === "1",
     busy: isCompanionTyping,
-    onVoiceTurn: sendVoiceTurn,
     onDictation: (transcript) => setTypedQuestion((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript)),
   });
-  const { isVoiceModeOn, getLanguage, setVoiceMode, captionHeard, replyAloud } = voice;
+  const openVoice = useOpenVoice();
+  const { getLanguage } = voice;
   useEffect(() => {
-    voiceBridge.current = { isVoiceModeOn, getLanguage, setVoiceMode, captionHeard, replyAloud };
-  }, [isVoiceModeOn, getLanguage, setVoiceMode, captionHeard, replyAloud]);
+    languageRef.current = getLanguage;
+  }, [getLanguage]);
 
   const handleSend = useCallback(
     (overrideText?: string) => {
@@ -125,11 +123,11 @@ export default function QA() {
   // and stays there as replies arrive, with no scroll-to-end timers.
   const thread = useMemo(() => [...chatLog].reverse(), [chatLog]);
 
-  // Bare entry (no voice, no resumed session, no explicit "new chat") — send
+  // Bare entry (no resumed session, no explicit "new chat") — send
   // it to the chat list first instead of dropping straight into a blank
   // chat/topic-picker. All hooks above still run unconditionally every
   // render; only the JSX branches here.
-  if (!voiceModeParam && !sessionIdParam && !newChatParam) {
+  if (!sessionIdParam && !newChatParam) {
     return <Redirect href="/(app)/qa-history" />;
   }
 
@@ -181,7 +179,7 @@ export default function QA() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={8}
         >
           {/* Header: back · centred title (tap the language to change it) · history */}
@@ -267,15 +265,13 @@ export default function QA() {
             isRecording={mic.isRecording}
             isTranscribing={mic.isTranscribing}
             onMicPress={mic.handleMicPress}
-            idleAction={{ icon: "headset", label: "Talk with Nura", onPress: () => setVoiceMode(true) }}
+            idleAction={{ icon: "headset", label: "Talk with Nura", onPress: () => void openVoice() }}
           />
           <AiUsageNote refreshKey={answerCount} style={{ paddingBottom: 6 }} />
         </KeyboardAvoidingView>
 
         <ChatVoiceLayer voice={voice} part="languages" />
       </SafeAreaView>
-
-      <ChatVoiceLayer voice={voice} part="overlay" />
 
       <PaywallModal
         visible={paywallVisible}

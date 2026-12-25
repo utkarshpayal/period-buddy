@@ -625,7 +625,7 @@ function BuddyNomination() {
       >
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={8}
         >
         <ScrollView
@@ -996,7 +996,7 @@ function BuddyNomination() {
                                 ...(showTime ? (isMe ? { borderBottomRightRadius: 8 } : { borderBottomLeftRadius: 8 }) : {}),
                               }}
                             >
-                              <Text style={{ fontSize: 14.5, lineHeight: 21, color: isMe ? colors.buttonText : colors.foreground, fontFamily: fonts.body }}>
+                              <Text userText style={{ fontSize: 14.5, lineHeight: 21, color: isMe ? colors.buttonText : colors.foreground, fontFamily: fonts.body }}>
                                 {message.text}
                               </Text>
                             </View>

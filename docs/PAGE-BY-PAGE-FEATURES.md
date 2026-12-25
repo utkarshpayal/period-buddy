@@ -35,7 +35,7 @@ The full calendar: past and future days color-coded by cycle phase, with markers
 **Useful because:** this is the actual data-entry engine of the app — the more detailed and painless logging is, the more accurate every prediction and insight downstream becomes. Most trackers make you dig through five separate screens for this; here it's one tap, one sheet.
 
 ### 🤖 AI Chat (Nura AI)
-Tap the center avatar and (after a one-time mic permission) land in a live chat — type or talk — with Nura AI. It answers questions about periods, discharge, cramps, hygiene, intimacy, and body changes in plain language, and explicitly tells you when something needs a real doctor instead of just an app answer.
+Tap Nura in the bottom right corner and (after a one-time mic permission) just talk; she keeps listening there while you use the app. It answers questions about periods, discharge, cramps, hygiene, intimacy, and body changes in plain language, and explicitly tells you when something needs a real doctor instead of just an app answer.
 **Useful because:** 2am "is this normal?" questions get an immediate, judgment-free, medically-aware answer instead of a scary Google search.
 
 ### 👥 Community

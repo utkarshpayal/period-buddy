@@ -36,7 +36,8 @@ export default function Tracker() {
   // sheet (same as Home); "All details" in the sheet opens today's full log here,
   // once the sheet has closed (useQuickLog).
   const quickLog = useQuickLog({
-    toastBottom: 62 + Math.max(insets.bottom, 12) + 14,
+    // Above Nura in the corner, or she'd cover its Undo.
+    toastBottom: Math.max(insets.bottom, 12) + 146,
     openFullLog: (focus) => openTodayRef.current(focus),
   });
   // Home's "Symptoms"/"Mood" quick actions deep-link here with ?log=today to
@@ -52,9 +53,12 @@ export default function Tracker() {
 
   const data = useTrackerData();
   const { model, predictions, dashboard, settings, setSettings, entryFor, noteFor, todayKey, loadYear, isDayLoaded, dayLoadFailed, ensureDayLoaded } = data;
-  const { save, clear, logSymptoms } = useDayLogActions(data);
+  const { save, clear } = useDayLogActions(data);
 
-  const [selected, setSelected] = useState<DayStatus | null>(null);
+  const [openedDay, setSelected] = useState<DayStatus | null>(null);
+  // Worked out again from the live cycle: the sheet can open (from Home) before
+  // the cycle has loaded, when the day's number and phase are only defaults.
+  const selected = openedDay && dayStatus(openedDay.date, model, entryFor, noteFor, todayKey);
   const [dayDetailsVisible, setDayDetailsVisible] = useState(false);
   // Section the day-log modal should scroll to when opened via a quick action.
   const [modalFocusSection, setModalFocusSection] = useState<LogFocus | undefined>(undefined);
@@ -111,7 +115,8 @@ export default function Tracker() {
   // shortcuts, jumping to the section that matches the tapped quick action.
   useEffect(() => {
     if (logParam === "today") openTodayRef.current(focusSection);
-  }, [logParam, focusSection]);
+    // openedAt: asked for again while this tab was already open on it.
+  }, [logParam, focusSection, openedAt]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -172,7 +177,7 @@ export default function Tracker() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           directionalLockEnabled
-          contentContainerStyle={{ paddingBottom: 140 }}
+          contentContainerStyle={{ paddingBottom: 176 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
         >
           <LoadingErrorState
@@ -226,6 +231,7 @@ export default function Tracker() {
       <CycleSettingsSheet
         visible={settingsVisible}
         settings={settings}
+        loading={data.loading}
         onClose={() => setSettingsVisible(false)}
         onSaved={setSettings}
       />
@@ -249,10 +255,6 @@ export default function Tracker() {
         }}
         onClearEntry={async () => {
           if (selected) await clear(selected.dateKey);
-          bumpHero();
-        }}
-        onLogSymptom={(symptoms) => {
-          if (selected) logSymptoms(selected.dateKey, symptoms);
           bumpHero();
         }}
       />

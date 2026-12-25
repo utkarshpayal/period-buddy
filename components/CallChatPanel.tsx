@@ -98,7 +98,7 @@ export function CallChatPanel({
                   borderColor: colors.border,
                 }}
               >
-                <Text className="text-sm" style={{ color: m.mine ? "#FFFFFF" : colors.foreground, fontFamily: fonts.body }}>
+                <Text userText className="text-sm" style={{ color: m.mine ? "#FFFFFF" : colors.foreground, fontFamily: fonts.body }}>
                   {m.text}
                 </Text>
                 <Text

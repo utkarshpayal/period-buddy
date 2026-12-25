@@ -30,7 +30,7 @@ export const PastSessionCard = memo(function PastSessionCard({
   const completed = session.status === "completed";
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 18, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => onOpenChat(session)}
@@ -72,7 +72,7 @@ export const PastSessionCard = memo(function PastSessionCard({
             {session.prescription ? (
               <View className="flex-row items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: colors.primaryLight }}>
                 <Icon set="feather" name="file-text" size={11} color={colors.primary} />
-                <Text className="text-[11px] font-bold" style={{ color: colors.primary, fontFamily: fonts.body }}>
+                <Text className="text-[11px] font-bold" style={{ color: colors.primaryDark, fontFamily: fonts.body }}>
                   Prescription
                 </Text>
               </View>
@@ -95,7 +95,7 @@ export const PastSessionCard = memo(function PastSessionCard({
           style={{ gap: 6, borderColor: colors.border }}
         >
           <Icon set="feather" name="refresh-cw" size={13} color={colors.primary} />
-          <Text style={{ fontSize: 13, fontWeight: "800", color: colors.primary, fontFamily: fonts.body }}>Book again</Text>
+          <Text style={{ fontSize: 13, fontWeight: "800", color: colors.primaryDark, fontFamily: fonts.body }}>Book again</Text>
         </TouchableOpacity>
       )}
     </View>

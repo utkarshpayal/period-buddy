@@ -15,10 +15,10 @@ const ICONS = { error: "alert-circle", success: "checkmark-circle", info: "infor
 /**
  * Draws lib/toast.ts toasts: a pill that drops in under the status bar,
  * stays ~4 s (tap to dismiss), and is announced to screen
- * readers. Mount once at the root; inside a native Modal, mount another as
+ * readers. Mount once at the root (`root`); inside a native Modal, mount another as
  * the Modal's last child (`inline`) so toasts raised there draw on top.
  */
-export function ToastHost() {
+export function ToastHost({ root = false }: { root?: boolean }) {
   const { colors, fonts, isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [toast, setToast] = useState<ToastRequest | null>(null);
@@ -38,8 +38,8 @@ export function ToastHost() {
         setToast(next);
         if (next.variant === "error") haptics.error();
         AccessibilityInfo.announceForAccessibility([next.title, next.message].filter(Boolean).join(". "));
-      }),
-    [],
+      }, root),
+    [root],
   );
 
   useEffect(() => {

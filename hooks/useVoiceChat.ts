@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { getAppLanguage } from "../lib/i18n";
 import type { VoiceStatus } from "../components/VoiceModeOverlay";
 import { alert } from "../lib/alert";
 import { getFriendlyErrorMessage, speechApi, type Language, type LanguageCode } from "../lib/api";
 import { SUPPORTED_LANGUAGES } from "../lib/languages";
+import { spokenLanguage, type VoiceSaved } from "../lib/voiceCommands";
+import { endVoiceAssistant } from "../lib/voiceSession";
 import { isMeaningfulTranscript } from "../lib/voiceSpeech";
 import { useSpokenReply } from "./useSpokenReply";
 import { useVoiceInput } from "./useVoiceInput";
@@ -10,12 +13,14 @@ import { useVoiceInput } from "./useVoiceInput";
 // `urgent`: the reply is a red-flag one (call 112). The overlay shows the call
 // buttons and the mic stays closed until the person taps the orb, so it can't
 // talk over a call they're about to make.
-type Caption = { heard: string; reply: string; urgent?: boolean };
+// `done`: what this turn really did, shown under the reply (tags and Undo).
+export type VoiceDone = { saved?: VoiceSaved; dateKey?: string; canUndo?: boolean };
+type Caption = { heard: string; reply: string; urgent?: boolean; done?: VoiceDone };
 const EMPTY_CAPTION: Caption = { heard: "", reply: "" };
 
 /**
- * Everything a chat screen needs for voice, shared by Nura AI (qa.tsx) and the
- * Document Assistant (document-chat.tsx): language picker, dictation into the
+ * Everything a chat screen needs for voice, shared by Nura AI (qa.tsx), the
+ * Document Assistant (document-chat.tsx) and the voice assistant: language picker, dictation into the
  * composer, and voice mode (VoiceModeOverlay) with its Assistant-style loop —
  * the mic re-arms whenever nothing is recording, transcribing, replying or
  * being spoken.
@@ -27,19 +32,22 @@ const EMPTY_CAPTION: Caption = { heard: "", reply: "" };
  */
 export function useVoiceChat({
   initialVoiceMode = false,
+  assistant = false,
   busy,
   onVoiceTurn,
   onDictation,
 }: {
   initialVoiceMode?: boolean;
+  /** The app-wide assistant: answers in whichever of English or Hindi was spoken, not just the picked language. */
+  assistant?: boolean;
   /** The screen is waiting on its own reply (keeps the mic from re-arming). */
   busy: boolean;
   /** A meaningful transcript heard in voice mode. */
-  onVoiceTurn: (transcript: string) => void;
+  onVoiceTurn?: (transcript: string) => void;
   /** Text dictated with the composer's mic, to append to the input. */
-  onDictation: (transcript: string) => void;
+  onDictation?: (transcript: string) => void;
 }) {
-  const [language, setLanguage] = useState<LanguageCode>("en-IN");
+  const [language, setLanguage] = useState<LanguageCode>(() => (getAppLanguage() === "hi" ? "hi-IN" : "en-IN"));
   const [languages, setLanguages] = useState<Language[]>(SUPPORTED_LANGUAGES);
   const [languagePickerVisible, setLanguagePickerVisible] = useState(false);
   const [voiceMode, setVoiceModeState] = useState(initialVoiceMode);
@@ -48,6 +56,8 @@ export function useVoiceChat({
   const [voiceCaption, setVoiceCaption] = useState<Caption>(EMPTY_CAPTION);
   const languageRef = useRef(language);
   languageRef.current = language;
+  // The language of the current voice turn (detected), for its reply.
+  const turnLanguageRef = useRef<LanguageCode>(language);
   const { speak, stop: stopSpeaking, playingId, preparingId } = useSpokenReply(language);
   // Read by toggleListen through a ref, so the callback (and every memoized
   // message bubble it's passed to) keeps one identity while replies play.
@@ -62,19 +72,27 @@ export function useVoiceChat({
     setVoiceModeState(next);
   }, []);
   const isVoiceModeOn = useCallback(() => voiceModeRef.current, []);
-  const getLanguage = useCallback(() => languageRef.current, []);
+  const getLanguage = useCallback(() => (voiceModeRef.current ? turnLanguageRef.current : languageRef.current), []);
+  // Languages other than English and Hindi are taken as picked: detection
+  // between close ones (Hindi/Marathi, …) isn't reliable on a short phrase.
+  const autoLanguage = assistant && (language === "en-IN" || language === "hi-IN");
+  useEffect(() => {
+    turnLanguageRef.current = language;
+  }, [language, voiceMode]);
 
   const mic = useVoiceInput({
     language,
     voiceMode,
-    onTranscript: (transcript, { fromVoiceMode }) => {
+    assistant,
+    onTranscript: (transcript, { fromVoiceMode, detectedLanguage }) => {
       if (fromVoiceMode) {
         // Ended voice mode while this was transcribing, or background noise
         // transcribed as "." / "hmm": nothing to do (the loop listens again).
         if (!voiceModeRef.current || !isMeaningfulTranscript(transcript)) return;
-        callbacksRef.current.onVoiceTurn(transcript);
+        turnLanguageRef.current = autoLanguage ? spokenLanguage(detectedLanguage, languageRef.current) : languageRef.current;
+        callbacksRef.current.onVoiceTurn?.(transcript);
       } else {
-        callbacksRef.current.onDictation(transcript);
+        callbacksRef.current.onDictation?.(transcript);
       }
     },
   });
@@ -104,7 +122,10 @@ export function useVoiceChat({
         ? "thinking"
         : isSpeakingReply
           ? "speaking"
-          : "idle";
+          : // About to listen by itself: "tap to talk" would only be right once it has stopped re-arming.
+            voiceMode && !listeningPaused && !voiceError && !voiceCaption.urgent
+            ? "processing"
+            : "idle";
 
   useEffect(() => {
     let isMounted = true;
@@ -141,6 +162,7 @@ export function useVoiceChat({
         stopSpeaking();
         return;
       }
+      if (!assistant) endVoiceAssistant();
       try {
         await speak(id, text);
       } catch (error) {
@@ -148,20 +170,21 @@ export function useVoiceChat({
         if (!voiceModeRef.current) alert("Couldn't play audio", getFriendlyErrorMessage(error));
       }
     },
-    [speak, stopSpeaking],
+    [assistant, speak, stopSpeaking],
   );
 
   /**
    * Captions a reply in the overlay and speaks it (unless `speakIt` is false,
    * e.g. an error line) — only if voice mode is still on, since it may have
-   * ended while the request was in flight.
+   * ended while the request was in flight. Resolves once it has been said
+   * (or cut off), so a caller can act after the words.
    */
   const replyAloud = useCallback(
-    (id: string, heard: string, text: string, speakIt = true, urgent = false) => {
+    async (id: string, heard: string, text: string, speakIt = true, urgent = false, done?: VoiceDone) => {
       if (!voiceModeRef.current) return;
-      setVoiceCaption({ heard, reply: text, urgent });
+      setVoiceCaption({ heard, reply: text, urgent, done });
       if (!speakIt) return;
-      speak(id, text).catch(() => {
+      await speak(id, text, turnLanguageRef.current).catch(() => {
         // The caption already shows it; there's no better place in the overlay.
       });
     },

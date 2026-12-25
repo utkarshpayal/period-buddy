@@ -172,7 +172,7 @@ export function SupportTicketSheet({
           <Text
             selectable
             className="mt-1"
-            style={{ color: colors.primary, fontSize: 22, fontWeight: "700", fontFamily: fonts.monoSemiBold ?? fonts.mono }}
+            style={{ color: colors.primary, fontSize: 22, fontWeight: "700", fontFamily: fonts.heading }}
           >
             {createdNumber}
           </Text>
@@ -286,6 +286,7 @@ export function SupportTicketSheet({
               </Text>
             </View>
             <Switch
+              {...({ activeThumbColor: "#FFFFFF" } as object)}
               value={attachInfo}
               onValueChange={setAttachInfo}
               trackColor={{ true: colors.primary, false: colors.border }}

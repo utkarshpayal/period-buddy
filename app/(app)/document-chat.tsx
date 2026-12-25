@@ -173,7 +173,7 @@ export default function DocumentChatScreen() {
         ]);
       } else if (isVoiceModeOn()) {
         // The overlay is a full-screen Modal: say it there instead of an alert behind it.
-        replyAloud(optimisticId, text, getFriendlyErrorMessage(error), false);
+        void replyAloud(optimisticId, text, getFriendlyErrorMessage(error), false);
       } else {
         alert("Message failed", getFriendlyErrorMessage(error));
       }
@@ -236,7 +236,7 @@ export default function DocumentChatScreen() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={8}
         >
           {/* Header */}

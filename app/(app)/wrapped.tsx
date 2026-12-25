@@ -42,7 +42,7 @@ type Slide = { key: string; gradient: [string, string, string]; render: () => Re
 function Big({ children, size = 84 }: { children: React.ReactNode; size?: number }) {
   const { fonts } = useTheme();
   return (
-    <Text style={{ color: WHITE, fontSize: size, lineHeight: size * 1.05, fontFamily: fonts.monoSemiBold, fontWeight: "700" }}>
+    <Text style={{ color: WHITE, fontSize: size, lineHeight: size * 1.05, fontFamily: fonts.heading, fontWeight: "700" }}>
       {children}
     </Text>
   );
@@ -82,7 +82,7 @@ function RankRow({ rank, emoji, label, count }: { rank: number; emoji: string; l
       className="flex-row items-center rounded-2xl px-4 py-3.5 mt-3"
       style={{ backgroundColor: "rgba(255,255,255,0.16)" }}
     >
-      <Text style={{ color: WHITE, width: 28, fontSize: 18, fontFamily: fonts.monoSemiBold }}>{rank}</Text>
+      <Text style={{ color: WHITE, width: 28, fontSize: 18, fontWeight: "700", fontFamily: fonts.heading }}>{rank}</Text>
       <Text style={{ fontSize: 24, marginRight: 12 }}>{emoji}</Text>
       <Text className="flex-1" style={{ color: WHITE, fontSize: 17, fontFamily: fonts.heading, fontWeight: "800" }}>
         {label}
@@ -96,7 +96,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
   const slides: Slide[] = [
     {
       key: "intro",
-      gradient: ["#FF5E8A", "#B24BF3", "#5B3CF5"],
+      gradient: ["#C2416F", "#7E2348", "#2B0A1C"],
       render: () => (
         <>
           <Text style={{ fontSize: 64 }}>🎁</Text>
@@ -107,7 +107,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
     },
     {
       key: "days",
-      gradient: ["#00B4D8", "#3A86FF", "#7B2FF7"],
+      gradient: ["#8E3A5E", "#5A1836", "#2B0A1C"],
       render: () => (
         <>
           <Kicker>You showed up for yourself</Kicker>
@@ -128,7 +128,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
   if (w.longestStreak >= 2) {
     slides.push({
       key: "streak",
-      gradient: ["#FF9F1C", "#FF4D6D", "#C9184A"],
+      gradient: ["#A8345E", "#6A2347", "#2B0A1C"],
       render: () => (
         <>
           <Text style={{ fontSize: 64 }}>🔥</Text>
@@ -144,7 +144,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
     const top = moodDisplay(w.topMoods[0].value);
     slides.push({
       key: "moods",
-      gradient: ["#F72585", "#B5179E", "#7209B7"],
+      gradient: ["#C2416F", "#7E2348", "#2B0A1C"],
       render: () => (
         <>
           <Kicker>Your mood of the {w.period === "year" ? "year" : "month"}</Kicker>
@@ -161,7 +161,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
   if (w.topSymptoms.length) {
     slides.push({
       key: "symptoms",
-      gradient: ["#2EC4B6", "#11998E", "#0B6E4F"],
+      gradient: ["#8E3A5E", "#5A1836", "#2B0A1C"],
       render: () => (
         <>
           <Kicker>{"Your body's top plot points"}</Kicker>
@@ -177,7 +177,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
   if (w.periodsStarted || w.avgCycleLength) {
     slides.push({
       key: "cycle",
-      gradient: ["#FF6B8B", "#E63973", "#9D174D"],
+      gradient: ["#C2416F", "#98304F", "#5A1836"],
       render: () => (
         <>
           <Kicker>Cycle check</Kicker>
@@ -202,7 +202,7 @@ function buildSlides(w: CycleWrapped): Slide[] {
   if (w.avgSleepHours || w.avgWaterMl) {
     slides.push({
       key: "care",
-      gradient: ["#4361EE", "#3A0CA3", "#240046"],
+      gradient: ["#6A2347", "#4A1431", "#2B0A1C"],
       render: () => (
         <>
           <Kicker>Self-care stats</Kicker>
@@ -238,7 +238,7 @@ function PersonaCard({ w }: { w: CycleWrapped }) {
 
   return (
     <LinearGradient
-      colors={["#FF5E8A", "#B24BF3", "#3A0CA3"]}
+      colors={["#C2416F", "#7E2348", "#2B0A1C"]}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={{ borderRadius: 28, borderCurve: "continuous", padding: 26 }}
@@ -254,13 +254,13 @@ function PersonaCard({ w }: { w: CycleWrapped }) {
       <View className="flex-row flex-wrap mt-6" style={{ gap: 10 }}>
         {stats.map((s) => (
           <View key={s.label} className="rounded-2xl px-4 py-3" style={{ backgroundColor: "rgba(255,255,255,0.18)", minWidth: "46%", flexGrow: 1 }}>
-            <Text style={{ color: WHITE, fontSize: 22, fontFamily: fonts.monoSemiBold }}>{s.value}</Text>
+            <Text style={{ color: WHITE, fontSize: 22, fontWeight: "700", fontFamily: fonts.heading }}>{s.value}</Text>
             <Text style={{ color: WHITE, opacity: 0.85, fontSize: 13, fontFamily: fonts.body, fontWeight: "700", marginTop: 2 }}>{s.label}</Text>
           </View>
         ))}
       </View>
       <Text style={{ color: WHITE, opacity: 0.75, fontSize: 12, marginTop: 22, fontFamily: fonts.heading, fontWeight: "800", letterSpacing: 1 }}>
-        🌸 THE NURA · thenura.care
+        Nura · thenura.care
       </Text>
     </LinearGradient>
   );
@@ -361,7 +361,7 @@ function Story({ wrapped, range, onRange }: { wrapped: CycleWrapped; range: Rang
   };
 
   const slide = slides[index];
-  const gradient: [string, string, string] = slide?.gradient ?? ["#1B0B3A", "#2D0F5C", "#120727"];
+  const gradient: [string, string, string] = slide?.gradient ?? ["#4A1431", "#380F26", "#2B0A1C"];
 
   return (
     <LinearGradient colors={gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ flex: 1 }}>
@@ -379,7 +379,7 @@ function Story({ wrapped, range, onRange }: { wrapped: CycleWrapped; range: Rang
                   className="rounded-full px-3 py-1.5"
                   style={{ backgroundColor: active ? WHITE : "rgba(255,255,255,0.18)" }}
                 >
-                  <Text style={{ color: active ? "#3A0CA3" : WHITE, fontSize: 13, fontFamily: fonts.body, fontWeight: "800" }}>{r.label}</Text>
+                  <Text style={{ color: active ? "#2B0A1C" : WHITE, fontSize: 13, fontFamily: fonts.body, fontWeight: "800" }}>{r.label}</Text>
                 </TouchableOpacity>
               );
             })}
@@ -418,8 +418,8 @@ function Story({ wrapped, range, onRange }: { wrapped: CycleWrapped; range: Rang
               className="flex-row items-center justify-center rounded-2xl py-4"
               style={{ backgroundColor: WHITE, gap: 8, opacity: sharing ? 0.7 : 1 }}
             >
-              <Icon set="feather" name="share" size={18} color="#3A0CA3" />
-              <Text style={{ color: "#3A0CA3", fontSize: 16, fontFamily: fonts.heading, fontWeight: "900" }}>
+              <Icon set="feather" name="share" size={18} color="#2B0A1C" />
+              <Text style={{ color: "#2B0A1C", fontSize: 16, fontFamily: fonts.heading, fontWeight: "900" }}>
                 {sharing ? "Getting it ready…" : "Share to your story"}
               </Text>
             </TouchableOpacity>
@@ -447,8 +447,8 @@ export default function WrappedScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#1B0B3A" }}>
-      <StatusBar barStyle="light-content" backgroundColor="#1B0B3A" />
+    <View style={{ flex: 1, backgroundColor: "#2B0A1C" }}>
+      <StatusBar barStyle="light-content" backgroundColor="#2B0A1C" />
       <LoadingErrorState
         loading={loading && !data}
         error={error}

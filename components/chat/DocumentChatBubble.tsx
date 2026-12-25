@@ -122,7 +122,7 @@ export const DocumentChatBubble = memo(function DocumentChatBubble({
               borderBottomRightRadius: 6,
             }}
           >
-            <Text style={{ color: colors.buttonText, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
+            <Text userText style={{ color: colors.buttonText, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>{message.text}</Text>
             <Text style={{ color: colors.buttonText, opacity: 0.75, fontSize: 13, textAlign: "right", marginTop: 4, fontFamily: fonts.body }}>
               {message._id.startsWith("pending_") ? "Sending…" : formatTime(message.createdAt)}
             </Text>

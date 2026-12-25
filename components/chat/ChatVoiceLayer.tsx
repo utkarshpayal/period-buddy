@@ -9,7 +9,22 @@ import { VoiceModeOverlay } from "../VoiceModeOverlay";
  * driven by useVoiceChat. The sheet goes inside the screen's SafeAreaView;
  * render the overlay (`part="overlay"`) after it, at the screen's root.
  */
-export function ChatVoiceLayer({ voice, part }: { voice: ReturnType<typeof useVoiceChat>; part: "languages" | "overlay" }) {
+export function ChatVoiceLayer({
+  voice,
+  part,
+  examples,
+  onClose,
+  onType,
+  onUndo,
+}: {
+  voice: ReturnType<typeof useVoiceChat>;
+  part: "languages" | "overlay";
+  examples?: string[];
+  /** Overlay only: defaults to just leaving voice mode. */
+  onClose?: () => void;
+  onType?: () => void;
+  onUndo?: () => void;
+}) {
   const { colors, fonts } = useTheme();
 
   if (part === "languages") {
@@ -31,9 +46,12 @@ export function ChatVoiceLayer({ voice, part }: { voice: ReturnType<typeof useVo
       colors={colors}
       errorMessage={voice.mic.voiceError}
       fonts={fonts}
-      languageLabel={voice.selectedLanguage.label}
       level={voice.mic.level}
-      onClose={() => voice.setVoiceMode(false)}
+      done={voice.voiceCaption.done}
+      examples={examples}
+      onClose={onClose ?? (() => voice.setVoiceMode(false))}
+      onType={onType}
+      onUndo={onUndo}
       onMicPress={voice.handleVoiceOrbPress}
       replyPreview={voice.voiceCaption.reply}
       urgent={voice.voiceCaption.urgent}

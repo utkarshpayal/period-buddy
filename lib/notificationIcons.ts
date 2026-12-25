@@ -8,7 +8,7 @@ type IconName = keyof typeof Ionicons.glyphMap;
  * reads on its 12% wash in both light and dark themes.
  */
 const TONES = {
-  rose: "#E8618F",
+  rose: "#C2416F",
   violet: "#7C5CC4",
   blue: "#2D7FB8",
   teal: "#2E9C7E",

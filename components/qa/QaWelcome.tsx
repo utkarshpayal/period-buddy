@@ -5,7 +5,6 @@ import { CHAT_TOPICS, isTopicLocked, type ChatTopic } from "../../lib/chatTopics
 import { DEFAULT_COMPANION_DISCLAIMER } from "../../lib/qaFallback";
 import { NuraAvatar } from "../NuraAvatar";
 import { useTheme } from "../theme";
-import { getLogCategoryTints } from "../ui-tokens";
 import { showTopicLockedAlert } from "./topicLock";
 import { Icon } from "../Icon";
 
@@ -35,7 +34,6 @@ export function QaWelcome({
   onToggleTopic: (topicId: ChatTopicId) => void;
 }) {
   const { colors, fonts } = useTheme();
-  const categoryTints = getLogCategoryTints(colors);
 
   return (
     <View>
@@ -66,7 +64,7 @@ export function QaWelcome({
             className="flex-row items-center"
             style={{ gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 16, borderCurve: "continuous", backgroundColor: colors.surface }}
           >
-            <Icon set="ion" name="chatbubble-ellipses-outline" size={18} color={activeTopic ? categoryTints[activeTopic.tint].color : colors.primary} />
+            <Icon set="ion" name="chatbubble-ellipses-outline" size={18} color={colors.primaryDark} />
             <Text style={{ flex: 1, color: colors.foreground, fontSize: 14.5, fontWeight: "600", fontFamily: fonts.body }}>{question}</Text>
             <Icon set="ion" name="arrow-forward" size={16} color={colors.mutedText} />
           </TouchableOpacity>
@@ -80,7 +78,7 @@ export function QaWelcome({
           </Text>
           <View className="flex-row flex-wrap" style={{ gap: 8 }}>
             {CHAT_TOPICS.map((topic) => {
-              const tint = categoryTints[topic.tint];
+              const tint = { color: colors.primaryDark, light: colors.primaryLight };
               const isActive = activeTopicId === topic.id;
               const locked = isTopicLocked(topic, dateOfBirth);
               return (

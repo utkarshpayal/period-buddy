@@ -28,6 +28,12 @@ export function doctorInitials(name?: string | null): string {
   return "DR";
 }
 
+/** The first name an item shows, or null when it's anonymous. */
+function shownNameOf(item: Pick<CommunityPost, "isAnonymous" | "userId">): string | null {
+  if (item.isAnonymous !== false || typeof item.userId !== "object") return null;
+  return item.userId?.firstName?.trim() || null;
+}
+
 /**
  * `isOwner` overrides the server's `isOwn` flag: a comment we just posted, or
  * one a realtime event says someone else sent.
@@ -38,6 +44,8 @@ export function mapCommunityComment(comment: CommunityComment, isOwner?: boolean
 
   const expert = comment.expert;
   const isExpert = Boolean(expert?.verified);
+
+  const shownName = isExpert ? null : shownNameOf(comment);
 
   let author: string;
   let avatar: string;
@@ -53,13 +61,14 @@ export function mapCommunityComment(comment: CommunityComment, isOwner?: boolean
       avatar = "DR";
     }
   } else {
-    author = isCommentOwner ? "You" : comment.isAnonymous ? "Anonymous member" : "Community member";
-    avatar = isCommentOwner ? "U" : "AU";
+    author = isCommentOwner ? "You" : shownName ?? "Anonymous member";
+    avatar = "";
   }
 
   return {
     id: comment.id ?? comment._id ?? `comment_${Math.random()}`,
     author,
+    shownName,
     avatar,
     avatarUrl,
     content: comment.content,
@@ -76,8 +85,8 @@ export function mapCommunityPost(post: CommunityPost): Post {
 
   return {
     id: post.id ?? post._id,
-    author: isOwner ? "You" : post.isAnonymous ? "Anonymous member" : "Community member",
-    avatar: isOwner ? "YO" : "NU",
+    author: isOwner ? "You" : shownNameOf(post) ?? "Anonymous member",
+    shownName: shownNameOf(post),
     content: post.content,
     attachment: post.attachments?.[0],
     poll: post.poll,

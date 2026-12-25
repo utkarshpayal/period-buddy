@@ -121,7 +121,7 @@ function BannerCard({ banner, width, onDismiss }: { banner: PromoBanner; width: 
   if (banner.layout === "image" && banner.imageUrl) {
     return (
       <TouchableOpacity activeOpacity={tappable ? 0.9 : 1} disabled={!tappable} onPress={onPress} {...a11y}
-        style={{ width, borderRadius: 20, borderCurve: "continuous", overflow: "hidden", ...getShadow(colors, isDark) }}>
+        style={{ width, borderRadius: 24, borderCurve: "continuous", overflow: "hidden", ...getShadow(colors, isDark) }}>
         <Image transition={motion.duration.base} source={{ uri: banner.imageUrl }} style={{ width, aspectRatio: 3 }} contentFit="cover" />
         {close}
       </TouchableOpacity>
@@ -148,7 +148,7 @@ function BannerCard({ banner, width, onDismiss }: { banner: PromoBanner; width: 
 
   return (
     <TouchableOpacity activeOpacity={tappable ? 0.88 : 1} disabled={!tappable} onPress={onPress} {...a11y}
-      style={{ width, minHeight: 104, backgroundColor: bg, borderRadius: 20, borderCurve: "continuous", padding: 16, flexDirection: "row", alignItems: "center", ...getShadow(colors, isDark) }}>
+      style={{ width, minHeight: 104, backgroundColor: bg, borderRadius: 24, borderCurve: "continuous", padding: 16, flexDirection: "row", alignItems: "center", ...getShadow(colors, isDark) }}>
       <View style={{ flex: 1, paddingRight: banner.imageUrl ? 10 : banner.dismissible ? 18 : 0 }}>
         <Text style={{ color: fg, fontSize: 15, fontWeight: "800", fontFamily: fonts.heading, lineHeight: 20 }} numberOfLines={2}>
           {banner.title}

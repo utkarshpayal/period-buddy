@@ -366,14 +366,14 @@ export default function SubscriptionScreen() {
               colors={heroGradient}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 1 }}
-              style={{ borderRadius: 26, borderCurve: "continuous", padding: 20, overflow: "hidden" }}
+              style={{ borderRadius: 24, borderCurve: "continuous", padding: 20, overflow: "hidden" }}
             >
               <View className="flex-row items-center" style={{ gap: 14 }}>
                 <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: "rgba(255,255,255,0.22)", alignItems: "center", justifyContent: "center" }}>
                   <Icon set="mci" name={pricingOff ? "gift-outline" : activeEntitlements.length > 0 ? "crown-outline" : "star-outline"} size={24} color="#FFFFFF" />
                 </View>
                 <View className="flex-1">
-                  <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 11.5, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase", fontFamily: fonts.body }}>
+                  <Text style={{ color: "rgba(255,255,255,0.85)", fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                     Your plan
                   </Text>
                   <Text numberOfLines={2} maxFontSizeMultiplier={1.3} style={{ color: "#FFFFFF", fontSize: 21, lineHeight: 27, fontWeight: "800", letterSpacing: -0.3, fontFamily: fonts.heading }}>
@@ -408,7 +408,7 @@ export default function SubscriptionScreen() {
             {usage.length > 0 ? (
               <>
                 <SectionHeader title="Your usage" style={{ marginTop: sectionGap }} />
-                <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
+                <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
                   {usage.map((line, index) => (
                     <View key={line.key} style={{ paddingHorizontal: 16, paddingVertical: 13 }}>
                       {index > 0 ? <View style={{ position: "absolute", top: 0, left: 16, right: 0, height: 1, backgroundColor: colors.track }} /> : null}
@@ -435,7 +435,7 @@ export default function SubscriptionScreen() {
             {!pricingOff && premiumCard ? (
               <>
                 <SectionHeader title="Nura Premium" style={{ marginTop: sectionGap }} />
-                <View style={{ borderRadius: 24, borderCurve: "continuous", padding: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, ...getShadow(colors, isDark) }}>
+                <View style={{ borderRadius: 24, borderCurve: "continuous", padding: 18, backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
                   {showPeriodSwitch && premium?.monthly && premium?.yearly ? (
                     <SegmentedControl<Period>
                       segments={[
@@ -449,7 +449,7 @@ export default function SubscriptionScreen() {
                   ) : null}
 
                   <View className="flex-row items-end flex-wrap" style={{ gap: 8 }}>
-                    <Text style={{ color: colors.foreground, fontSize: 32, lineHeight: 36, fontFamily: fonts.monoSemiBold }}>{formatRupees(premiumCard.price)}</Text>
+                    <Text style={{ color: colors.foreground, fontSize: 32, lineHeight: 36, fontWeight: "700", fontFamily: fonts.heading }}>{formatRupees(premiumCard.price)}</Text>
                     <Text style={{ color: colors.mutedText, fontSize: 14, marginBottom: 4, fontFamily: fonts.body }}>
                       {premiumCard.billingCycle === "yearly" ? "for 12 months" : "for 30 days"}
                     </Text>
@@ -495,7 +495,7 @@ export default function SubscriptionScreen() {
 
                 {founding ? (
                   <View style={{ marginTop: 14, borderRadius: 24, borderCurve: "continuous", padding: 18, backgroundColor: colors.primaryLight, borderWidth: 1, borderColor: colors.primary }}>
-                    <Text style={{ color: colors.primaryDark, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body }}>
+                    <Text style={{ color: colors.primaryDark, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                       Founding member offer
                     </Text>
                     <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "800", marginTop: 4, fontFamily: fonts.heading }}>
@@ -579,7 +579,7 @@ export default function SubscriptionScreen() {
                   }
                   style={{ marginTop: sectionGap }}
                 />
-                <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
+                <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
                   {addOns.map((addOn, index) => {
                     const feature = features.find((f) => f.key === addOn.key);
                     const { price, billingCycle } = addOnPrice(addOn, period);
@@ -598,7 +598,7 @@ export default function SubscriptionScreen() {
                               {addOn.description}
                             </Text>
                           ) : null}
-                          <Text style={{ color: colors.foreground, fontSize: 13.5, marginTop: 4, fontFamily: fonts.monoSemiBold }}>
+                          <Text style={{ color: colors.foreground, fontSize: 13.5, marginTop: 4, fontWeight: "700", fontFamily: fonts.heading }}>
                             {formatRupees(price)}
                             <Text style={{ color: colors.mutedText, fontFamily: fonts.body, fontSize: 13.5 }}>{` ${PERIOD_LABEL[billingCycle]}`}</Text>
                           </Text>
@@ -652,7 +652,7 @@ export default function SubscriptionScreen() {
             {!pricingOff ? (
               <>
                 <SectionHeader title="Good to know" style={{ marginTop: sectionGap }} />
-                <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
+                <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
                   {goodToKnow.map((item, index) => (
                     <View key={item.title} className="flex-row" style={{ gap: 12, paddingHorizontal: 16, paddingVertical: 13 }}>
                       {index > 0 ? <View style={{ position: "absolute", top: 0, left: 58, right: 0, height: 1, backgroundColor: colors.track }} /> : null}
@@ -670,11 +670,11 @@ export default function SubscriptionScreen() {
             {/* Purchase history */}
             <SectionHeader title="Purchase history" style={{ marginTop: sectionGap }} />
             {history.length === 0 ? (
-              <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
+              <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
                 <EmptyState icon="receipt" title="No purchases yet" message="Your receipts will show up here." compact />
               </View>
             ) : (
-              <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
+              <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
                 {history.map((e, index) => {
                   const status = historyStatus[e.status] ?? historyStatus.pending;
                   return (
@@ -689,7 +689,7 @@ export default function SubscriptionScreen() {
                           {`${formatShortDate(e.createdAt)} · ${status.label}`}
                         </Text>
                       </View>
-                      <Text style={{ color: e.status === "failed" || e.status === "refunded" ? colors.mutedText : colors.foreground, fontSize: 14, fontFamily: fonts.monoSemiBold, textDecorationLine: e.status === "failed" || e.status === "refunded" ? "line-through" : "none" }}>
+                      <Text style={{ color: e.status === "failed" || e.status === "refunded" ? colors.mutedText : colors.foreground, fontSize: 14, fontWeight: "700", fontFamily: fonts.heading, textDecorationLine: e.status === "failed" || e.status === "refunded" ? "line-through" : "none" }}>
                         {formatRupees(e.amount)}
                       </Text>
                     </View>

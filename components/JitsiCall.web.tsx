@@ -17,6 +17,7 @@ import { useCallSession } from "../hooks/useCallSession";
 import { CallChatPanel } from "./CallChatPanel";
 import { useTheme } from "./theme";
 import { Icon } from "./Icon";
+import { endVoiceAssistant } from "../lib/voiceSession";
 
 /**
  * Web build of JitsiCall (see the native file for the design):
@@ -113,6 +114,9 @@ function WebCall({ callKey, peerName, fetchJoin, onAttendance, endedMessage, cha
       setProblem({ message, canRetry: true });
     },
   });
+
+  // Nura must not listen in on a call.
+  useEffect(() => endVoiceAssistant(), []);
 
   useEffect(() => {
     let cancelled = false;

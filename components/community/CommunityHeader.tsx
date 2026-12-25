@@ -1,10 +1,8 @@
 import React, { useState } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { SearchBar } from "../SearchBar";
-import { useTheme } from "../theme";
-import { getShadow } from "../ui-tokens";
 import { COMMUNITY_CATEGORIES } from "./types";
-import { Icon } from "../Icon";
+import { HeaderIconButton, TabHeader } from "../ScreenHeader";
 import { Chip } from "../Chip";
 
 /** Title row, the optional search field and the tag/category filter chips. */
@@ -24,7 +22,6 @@ export function CommunityHeader({
   activeTag: string | null;
   onClearTag: () => void;
 }) {
-  const { colors, isDark, fonts } = useTheme();
   const [searchVisible, setSearchVisible] = useState(false);
   const [searchInput, setSearchInput] = useState(search);
 
@@ -39,36 +36,11 @@ export function CommunityHeader({
 
   return (
     <View>
-      <View className="px-6 pt-3 flex-row items-center justify-between">
-        <View className="flex-1 pr-3">
-          <Text
-            accessibilityRole="header"
-            style={{ color: colors.foreground, fontSize: 22, fontWeight: "800", letterSpacing: -0.3, fontFamily: fonts.heading }}
-          >
-            Community
-          </Text>
-          <Text
-            style={{ color: colors.mutedText, fontSize: 13, marginTop: 1, fontFamily: fonts.body }}
-          >
-            Share and ask, anonymously.
-          </Text>
-        </View>
-        <TouchableOpacity
-          hitSlop={6}
-          activeOpacity={0.8}
-          accessibilityRole="button"
-          accessibilityLabel={searchVisible ? "Close search" : "Search posts"}
-          onPress={toggleSearch}
-          className="w-9 h-9 rounded-full items-center justify-center"
-          style={{ backgroundColor: colors.surface, ...getShadow(colors, isDark) }}
-        >
-          <Icon set="ion"
-            name={searchVisible ? "close" : "search"}
-            size={17}
-            color={colors.foreground}
-          />
-        </TouchableOpacity>
-      </View>
+      <TabHeader
+        title="Community"
+        subtitle="Ask, share and support each other."
+        right={<HeaderIconButton icon={searchVisible ? "close" : "search"} onPress={toggleSearch} accessibilityLabel={searchVisible ? "Close search" : "Search posts"} />}
+      />
 
       {searchVisible && (
         <View className="px-6 mt-4">

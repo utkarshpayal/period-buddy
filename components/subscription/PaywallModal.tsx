@@ -326,7 +326,7 @@ export function PaywallModal({ visible, onClose, featureKey, lock, onUnlocked }:
                 <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.2)" }}>
                   <Icon set="mci" name="crown-outline" size={22} color="#FFFFFF" />
                 </View>
-                <Text style={{ color: "rgba(255,255,255,0.88)", fontSize: 12, fontWeight: "800", letterSpacing: 1, textTransform: "uppercase", fontFamily: fonts.body }}>
+                <Text style={{ color: "rgba(255,255,255,0.88)", fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                   Nura Premium
                 </Text>
               </View>
@@ -352,7 +352,7 @@ export function PaywallModal({ visible, onClose, featureKey, lock, onUnlocked }:
             {premiumOffer ? (
               <View style={{ ...card, padding: 18, borderWidth: 2, borderColor: colors.primary, marginTop: 6 }}>
                 <View style={{ position: "absolute", top: -12, left: 18, paddingHorizontal: 10, height: 24, borderRadius: 12, justifyContent: "center", backgroundColor: colors.primary }}>
-                  <Text style={{ color: colors.buttonText, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.5, textTransform: "uppercase", fontFamily: fonts.body }}>Best value</Text>
+                  <Text style={{ color: colors.buttonText, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>Best value</Text>
                 </View>
                 <Text style={{ color: colors.foreground, fontSize: 18, fontWeight: "800", marginTop: 6, fontFamily: fonts.heading }}>Nura Premium</Text>
                 <Text style={{ color: colors.mutedText, fontSize: 13.5, marginTop: 2, fontFamily: fonts.body }}>
@@ -372,7 +372,7 @@ export function PaywallModal({ visible, onClose, featureKey, lock, onUnlocked }:
                 ) : null}
 
                 <View className="flex-row items-end flex-wrap" style={{ gap: 8, marginTop: 14 }}>
-                  <Text style={{ color: colors.foreground, fontSize: 34, lineHeight: 38, fontFamily: fonts.monoSemiBold }}>{formatRupees(premiumOffer.price)}</Text>
+                  <Text style={{ color: colors.foreground, fontSize: 34, lineHeight: 38, fontWeight: "700", fontFamily: fonts.heading }}>{formatRupees(premiumOffer.price)}</Text>
                   <Text style={{ color: colors.mutedText, fontSize: 14, marginBottom: 5, fontFamily: fonts.body }}>{periodWords(premiumOffer.billingCycle)}</Text>
                 </View>
                 {premiumOffer.billingCycle === "yearly" && comparison ? (
@@ -440,7 +440,7 @@ export function PaywallModal({ visible, onClose, featureKey, lock, onUnlocked }:
                       <Text numberOfLines={1} style={{ color: colors.mutedText, fontSize: 13, marginTop: 1, fontFamily: fonts.body }}>{info.feature.name}</Text>
                     </View>
                     <View style={{ alignItems: "flex-end" }}>
-                      <Text style={{ color: colors.foreground, fontSize: 17, fontFamily: fonts.monoSemiBold }}>
+                      <Text style={{ color: colors.foreground, fontSize: 17, fontWeight: "700", fontFamily: fonts.heading }}>
                         {couponPreview && !couponPreview.free ? formatRupees(couponPreview.finalAmount) : couponPreview?.free ? "₹0" : formatRupees(featureOffer.price)}
                       </Text>
                       <Text style={{ color: colors.mutedText, fontSize: 12.5, fontFamily: fonts.body }}>{periodWords(featureOffer.billingCycle)}</Text>

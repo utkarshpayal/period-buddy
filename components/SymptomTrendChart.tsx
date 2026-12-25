@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Pressable, Text, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Rect, Stop } from "react-native-svg";
+import { SvgText } from "./TranslatedText";
 import type { SymptomPrediction } from "../lib/api";
 import { useTheme } from "./theme";
 import { withAlpha } from "./ui-tokens";

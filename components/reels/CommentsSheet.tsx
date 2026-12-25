@@ -62,7 +62,7 @@ const CommentRow = React.memo(function CommentRow({
             {comment.pending ? "Posting…" : formatCommentAge(comment.createdAt)}
           </Text>
         </View>
-        <Text style={{ marginTop: 2, color: colors.foreground, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 }}>
+        <Text userText style={{ marginTop: 2, color: colors.foreground, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 }}>
           {comment.text}
         </Text>
       </View>

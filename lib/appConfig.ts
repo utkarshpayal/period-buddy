@@ -904,38 +904,3 @@ export function gateState(settings: AppSettings, viewer: Viewer, dismissedUpdate
   }
   return { kind: "none" };
 }
-
-/**
- * Group a hub's tiles for rendering: consecutive small tiles share a
- * two-column grid, a large tile gets its own full-width row.
- */
-export function groupTiles<T extends { size: FeatureSize }>(features: T[]): (T | T[])[] {
-  const blocks: (T | T[])[] = [];
-  for (const f of features) {
-    const last = blocks[blocks.length - 1];
-    if (f.size === "small" && Array.isArray(last)) last.push(f);
-    else blocks.push(f.size === "small" ? [f] : f);
-  }
-  return blocks;
-}
-
-/**
- * Subtitle for a hub's entry card on Home. While the hub holds exactly its
- * default features the hand-written `fallback` stays; once the CMS moves
- * tiles around it's built from the real titles, so the card never
- * advertises a feature that now lives somewhere else.
- */
-export function describeHub(
-  config: AppConfig,
-  placement: HubPlacement,
-  fallback: string,
-  viewer: Viewer = ANY_VIEWER
-): string {
-  const visible = hubTilesFor(config, placement, viewer);
-  const defaults = FEATURE_REGISTRY.filter((f) => f.placement === placement).map((f) => f.key);
-  const same = visible.length === defaults.length && visible.every((f) => defaults.includes(f.key));
-  if (same) return fallback;
-  const titles = visible.slice(0, 3).map((f) => f.title);
-  if (titles.length === 0) return fallback;
-  return visible.length > 3 ? `${titles.join(", ")} & more` : titles.length > 1 ? `${titles.slice(0, -1).join(", ")} & ${titles[titles.length - 1]}` : titles[0];
-}

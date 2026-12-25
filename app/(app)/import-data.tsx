@@ -222,7 +222,7 @@ export default function ImportData() {
                   Bring your period history, symptoms and moods from another app, so your predictions start from your real cycles.
                 </Text>
                 <View className="flex-row" style={{ gap: 12 }}>
-                  <Icon set="ion" name="lock-closed-outline" size={18} color={colors.accent} style={{ marginTop: 1 }} />
+                  <Icon set="ion" name="lock-closed-outline" size={18} color={colors.success} style={{ marginTop: 1 }} />
                   <Text style={[muted, { flex: 1 }]}>
                     The file is read on this phone. Only your day logs are saved to your account, and nothing you&apos;ve logged in Nura is changed.
                   </Text>

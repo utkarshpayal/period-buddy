@@ -97,10 +97,9 @@ export default function PartnerConnect() {
             {/* Hero gradient band */}
             <View className="w-full" style={{ height: 220 }}>
               <LinearGradient
-                // Dark: a deep berry-to-indigo glow, not the light theme's pastels (milky on black).
-                colors={isDark ? [colors.background, "#4A2045", "#3E2F7A"] : [colors.lavenderLight, colors.primaryLight, colors.secondary]}
+                colors={[colors.primaryLight, colors.background]}
                 start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
+                end={{ x: 0, y: 1 }}
                 style={{ flex: 1, alignItems: "center", justifyContent: "center" }}
               >
                 <TouchableOpacity hitSlop={5} accessibilityRole="button" accessibilityLabel="Go back"
@@ -176,7 +175,7 @@ export default function PartnerConnect() {
                       className="items-center justify-center rounded-full"
                       style={{ width: 22, height: 22, backgroundColor: colors.accentLight }}
                     >
-                      <Icon set="feather" name="check" size={13} color={colors.accent} />
+                      <Icon set="feather" name="check" size={13} color={colors.success} />
                     </View>
                     <Text
                       className="flex-1 text-xs font-semibold"

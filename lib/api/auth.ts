@@ -1,5 +1,5 @@
 import { fetchQuery } from "../queryCache";
-import { type ApiEnvelope, apiEnvelopeRequest, apiRequest } from "./client";
+import { type ApiEnvelope, apiEnvelopeRequest, apiRequest, getToken } from "./client";
 import type { DayEntry, Predictions } from "./cycle";
 
 /** A signed-in device, from GET /api/auth/sessions. */
@@ -49,6 +49,7 @@ export type PrivacySettings = {
 export type AuthUser = {
   _id?: string;
   anonymousCommunityMode?: boolean;
+  authProvider?: "local" | "google";
   createdAt?: string;
   country?: string;
   dateOfBirth?: string;
@@ -141,6 +142,15 @@ export const authApi = {
       },
     ),
 
+  /** Forgot password: email a code. Answers the same whether or not the address has an account. */
+  requestPasswordReset: (email: string) =>
+    apiRequest<unknown>("/api/auth/password/forgot", { body: JSON.stringify({ email }), method: "POST", skipAuth: true }),
+  verifyPasswordReset: (email: string, code: string) =>
+    apiRequest<unknown>("/api/auth/password/verify", { body: JSON.stringify({ email, code }), method: "POST", skipAuth: true }),
+  /** Sets the password, signs every other device out and returns a new session. */
+  resetPassword: (email: string, code: string, newPassword: string) =>
+    apiEnvelopeRequest<AuthUser>("/api/auth/password/reset", { body: JSON.stringify({ email, code, newPassword }), method: "POST", skipAuth: true }),
+
   googleAuth: (payload: { idToken: string; role?: string }) =>
     apiEnvelopeRequest<AuthUser>("/api/auth/google", {
       body: JSON.stringify(payload),
@@ -220,11 +230,25 @@ export const authApi = {
       method: "POST",
     }),
 
-  deleteAccount: (password: string) =>
-    apiRequest<null>("/api/auth/delete-account", {
+  /**
+   * Signed out at once, erased 30 days later. The server answers 401 for a
+   * wrong password, so the token is attached by hand with `skipAuth`: that 401
+   * must not sign the person out.
+   */
+  deleteAccount: async (password: string) => {
+    const token = await getToken();
+    return apiRequest<null>("/api/auth/delete-account", {
       body: JSON.stringify({ password }),
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
       method: "DELETE",
-    }),
+      skipAuth: true,
+    });
+  },
+  /** For accounts without a password: emails a code; confirming it erases everything straight away. */
+  requestAccountDeletion: (email: string) =>
+    apiRequest<unknown>("/api/auth/account/delete/request", { body: JSON.stringify({ email }), method: "POST", skipAuth: true }),
+  confirmAccountDeletion: (email: string, code: string) =>
+    apiRequest<unknown>("/api/auth/account/delete/confirm", { body: JSON.stringify({ email, code }), method: "POST", skipAuth: true }),
 
   /** Shared through lib/queryCache.ts (15 s, stale on `dashboard` writes); `force` for pull-to-refresh. */
   getDashboard: (opts: { force?: boolean } = {}) =>

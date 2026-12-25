@@ -9,6 +9,8 @@ export type PendingAttachment = {
 export interface Comment {
   id: string;
   author: string;
+  /** The first name others see; null while anonymous (and for doctors). */
+  shownName: string | null;
   avatar: string;
   avatarUrl?: string | null;
   content: string;
@@ -21,7 +23,8 @@ export interface Comment {
 export interface Post {
   id: string;
   author: string;
-  avatar: string;
+  /** The first name others see; null while anonymous. */
+  shownName: string | null;
   content: string;
   attachment?: CommunityAttachment;
   poll?: CommunityPoll;

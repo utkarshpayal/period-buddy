@@ -16,7 +16,7 @@ export type HomeFocus = {
 };
 
 const CARE_LINES: Record<TrackingGoal, string> = {
-  track_period: "Questions about your periods? Get a private answer.",
+  track_period: "Questions about your periods? Ask privately.",
   manage_symptoms: "Symptoms bothering you? A gynaecologist can help.",
   achieve_pregnancy: "Planning a pregnancy? Get advice that fits you.",
   avoid_pregnancy: "Questions about contraception? Ask privately.",

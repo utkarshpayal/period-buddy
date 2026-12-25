@@ -1,7 +1,8 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
-import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } from "react-native";
+import { RefreshControl, ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FilterChips } from "../../components/FilterChips";
 import { EmptyState } from "../../components/EmptyState";
 import { ListGroup, ListRow } from "../../components/ListGroup";
 import { LoadingErrorState } from "../../components/LoadingErrorState";
@@ -18,11 +19,11 @@ import { useSecureScreen } from "../../lib/screenPrivacy";
 import { SUPPORT_CATEGORIES, ticketTimeLabel } from "../../lib/support";
 
 type Filter = "all" | "active" | "resolved" | "closed";
-const FILTERS: { id: Filter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "active", label: "Open" },
-  { id: "resolved", label: "Resolved" },
-  { id: "closed", label: "Closed" },
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "active", label: "Open" },
+  { key: "resolved", label: "Resolved" },
+  { key: "closed", label: "Closed" },
 ];
 
 /**
@@ -32,7 +33,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 export default function SupportTicketsScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id?: string }>();
-  const { colors, fonts, isDark } = useTheme();
+  const { colors, isDark } = useTheme();
   const tints = getSoftTints(colors);
   const [filter, setFilter] = useState<Filter>("all");
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -74,40 +75,7 @@ export default function SupportTicketsScreen() {
         right={<HeaderIconButton icon="add" accessibilityLabel="New request" onPress={() => setSheetOpen(true)} />}
       />
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ flexGrow: 0 }}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingVertical: 8, gap: 8 }}
-      >
-        {FILTERS.map((f) => {
-          const selected = filter === f.id;
-          return (
-            <TouchableOpacity
-              hitSlop={{ top: 6, bottom: 6 }}
-              key={f.id}
-              onPress={() => setFilter(f.id)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityState={{ selected }}
-              className="rounded-full px-4 justify-center"
-              style={{
-                height: 36,
-                borderWidth: 1,
-                borderColor: selected ? colors.primary : colors.border,
-                backgroundColor: selected ? colors.primaryLight : colors.surface,
-              }}
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={{ color: selected ? colors.primary : colors.foreground, fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body }}
-              >
-                {f.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <FilterChips options={FILTERS} value={filter} onChange={setFilter} style={{ flexGrow: 0 }} />
 
       <LoadingErrorState
         loading={loading}

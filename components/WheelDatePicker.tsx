@@ -86,7 +86,7 @@ function WheelColumn({ data, onSelect, renderLabel, selectedIndex, width }: Whee
               <Text
                 style={{
                   color: isSelected ? colors.foreground : colors.mutedText,
-                  fontFamily: isSelected ? fonts.monoSemiBold : fonts.mono,
+                  fontFamily: fonts.mono,
                   fontSize: isSelected ? 18 : 15,
                   opacity: isSelected ? 1 : 0.5,
                 }}

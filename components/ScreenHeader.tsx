@@ -90,7 +90,7 @@ export function ScreenHeader({
 export function TabHeader({ title, subtitle, right }: { title: string; subtitle?: string; right?: React.ReactNode }) {
   return (
     <View className="flex-row items-center px-6 pt-3 pb-2" style={{ gap: 12 }}>
-      <HeaderTitle title={title} subtitle={subtitle} size={24} />
+      <HeaderTitle title={title} subtitle={subtitle} size={28} />
       {right ? <View className="flex-row items-center" style={{ gap: 8 }}>{right}</View> : null}
     </View>
   );
@@ -112,8 +112,9 @@ function HeaderTitle({
     <View className="flex-1">
       <Text
         accessibilityRole="header"
-        numberOfLines={1}
-        style={{ color: colors.foreground, fontSize: size, lineHeight: size + 6, fontWeight: size >= 24 ? "800" : "700", letterSpacing: size >= 24 ? -0.6 : -0.3, fontFamily: fonts.heading }}
+        numberOfLines={2}
+        maxFontSizeMultiplier={1.2}
+        style={{ color: colors.foreground, fontSize: size, lineHeight: size + 6, fontWeight: "700", letterSpacing: size >= 24 ? -1 : -0.5, fontFamily: fonts.heading }}
       >
         {title}
       </Text>
@@ -126,7 +127,7 @@ function HeaderTitle({
   );
 }
 
-/** Home's section title: 17/700 heading, optional "See all"-style link. */
+/** Home's section title: 18/700 heading, optional "See all"-style link. */
 export function SectionHeader({
   title,
   subtitle,
@@ -148,7 +149,7 @@ export function SectionHeader({
         <Text
           accessibilityRole="header"
           numberOfLines={1}
-          style={{ fontSize: 17, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3, color: colors.foreground, fontFamily: fonts.heading }}
+          style={{ fontSize: 18, lineHeight: 25, fontWeight: "700", letterSpacing: -0.5, color: colors.foreground, fontFamily: fonts.heading }}
         >
           {title}
         </Text>

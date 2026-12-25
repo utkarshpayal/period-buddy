@@ -8,7 +8,7 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FBF6F8",
+  "background_color": "#FBF7F9",
   "theme_color": "#8E3A65",
   "categories": ["health", "medical", "lifestyle"],
   "icons": [

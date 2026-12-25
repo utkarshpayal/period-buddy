@@ -9,7 +9,7 @@ const ASPECT = 1294 / 871;
 
 /**
  * Nura's head and shoulders in a round blush badge: the assistant's face
- * wherever the app shows it (tab bar centre button, Nura AI card).
+ * wherever the app shows it (voice button in the corner, Nura AI card).
  */
 export function NuraAvatar({ size, style }: { size: number; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();

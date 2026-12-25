@@ -9,6 +9,6 @@ export const REPORT_THEME = {
   labelText: "#52514e",
   // Brand accent used on the report's letterhead bar/wordmark — matches the
   // app's primary rose (components/theme.tsx `primary`/`primaryDark`).
-  brand: "#E8618F",
+  brand: "#C2416F",
   brandLight: "#FCE8EF",
 };

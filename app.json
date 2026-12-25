@@ -8,14 +8,14 @@
     "splash": {
       "image": "./assets/images/brand/logo-full.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FBF6F8"
+      "backgroundColor": "#FBF7F9"
     },
     "scheme": [
       "thenura",
       "com.uvin124.thenura"
     ],
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#FBF6F8",
+    "backgroundColor": "#FBF7F9",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -34,7 +34,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#ffffff",
+        "backgroundColor": "#C2416F",
         "foregroundImage": "./assets/images/brand/adaptive-foreground.png",
         "monochromeImage": "./assets/images/brand/adaptive-monochrome.png"
       },
@@ -76,8 +76,7 @@
     },
     "web": {
       "bundler": "metro",
-      "output": "single",
-      "favicon": "./assets/images/brand/app-icon.png"
+      "output": "single"
     },
     "plugins": [
       "expo-router",
@@ -148,7 +147,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/brand/notification-icon.png",
-          "color": "#E8618F",
+          "color": "#C2416F",
           "sounds": [
             "./assets/sounds/notification.wav"
           ]
@@ -166,7 +165,7 @@
           "image": "./assets/images/brand/logo-full.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#FBF6F8"
+          "backgroundColor": "#FBF7F9"
         }
       ],
       [

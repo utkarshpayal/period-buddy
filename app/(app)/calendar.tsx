@@ -14,7 +14,7 @@ import {
 import { useTheme } from "../../components/theme";
 import { useCycleCalendar } from "../../hooks/useCycleCalendar";
 import { useDayLogActions } from "../../hooks/useDayLogActions";
-import { dayLogSubtitle, type DayStatus } from "../../lib/cycleCalendar";
+import { dayLogSubtitle, dayStatus, type DayStatus } from "../../lib/cycleCalendar";
 import { getDateKey } from "../../lib/format";
 import { HeaderIconButton } from "../../components/ScreenHeader";
 import { useContentWidth } from "../../lib/layout";
@@ -55,11 +55,13 @@ export default function CalendarScreen() {
   const width = useContentWidth();
   const params = useLocalSearchParams<{ view?: string; month?: string }>();
   const { model, entryFor, noteFor, loadYear, isDayLoaded, dayLoadFailed, ensureDayLoaded, setRemoteEntry, removeRemoteEntry, todayKey } = useCycleCalendar();
-  const { save, clear, logSymptoms } = useDayLogActions({ entryFor, setRemoteEntry, removeRemoteEntry });
+  const { save, clear } = useDayLogActions({ setRemoteEntry, removeRemoteEntry });
 
   const [view, setView] = useState<View_>(params.view === "year" ? "year" : "month");
   const [focusMonth, setFocusMonth] = useState(() => parseMonthParam(params.month));
-  const [selected, setSelected] = useState<DayStatus | null>(null);
+  const [openedDay, setSelected] = useState<DayStatus | null>(null);
+  // From the live cycle, so a day opened while it loads corrects itself.
+  const selected = openedDay && dayStatus(openedDay.date, model, entryFor, noteFor, todayKey);
   const monthListRef = useRef<FlatList<Date>>(null);
   const yearListRef = useRef<FlatList<number>>(null);
 
@@ -267,9 +269,6 @@ export default function CalendarScreen() {
         }}
         onClearEntry={async () => {
           if (selected) await clear(selected.dateKey);
-        }}
-        onLogSymptom={(symptoms) => {
-          if (selected) logSymptoms(selected.dateKey, symptoms);
         }}
       />
     </SafeAreaView>

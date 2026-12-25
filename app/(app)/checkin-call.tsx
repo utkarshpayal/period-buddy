@@ -399,8 +399,6 @@ export default function CheckinCallScreen() {
 
   const cardStyle = {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 24,
     borderCurve: "continuous" as const,
     ...getShadow(colors, isDark),

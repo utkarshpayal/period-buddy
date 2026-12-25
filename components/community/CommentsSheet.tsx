@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAttachmentComposer } from "../../hooks/useAttachmentComposer";
+import { useCommunityIdentity } from "../../hooks/useCommunityIdentity";
 import { alert } from "../../lib/alert";
 import {
   communityApi,
@@ -20,10 +21,13 @@ import {
 } from "../../lib/api";
 import { SkeletonRow } from "../Skeleton";
 import { useTheme } from "../theme";
+import { EmptyState } from "../EmptyState";
 import { CommentRow, CommentSeparator, commentKeyExtractor } from "./CommentRow";
 import { mapCommunityComment } from "./mapCommunityPost";
 import type { Comment, Post } from "./types";
-import { AppLockCover } from "../AppLockScreen";
+import { AppModalHost } from "../modals/AppModalHost";
+import { MemberAvatar } from "./MemberAvatar";
+import { PostingAs } from "./PostingAs";
 import { Icon } from "../Icon";
 import { SendButton } from "../SendButton";
 
@@ -53,8 +57,13 @@ export function CommunityCommentsSheet({
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const attachment = useAttachmentComposer();
+  const { anonymousMode } = useCommunityIdentity();
   const [newCommentContent, setNewCommentContent] = useState("");
   const [isPublishingComment, setIsPublishingComment] = useState(false);
+  // Replies in your own anonymous thread start anonymous, or your name on a
+  // reply would give the post away.
+  const [anonymous, setAnonymous] = useState(false);
+  const ownAnonymousPost = Boolean(post?.isOwner && !post.shownName);
   const publishingRef = useRef(false);
   const postId = post?.id ?? null;
   const postIdRef = useRef(postId);
@@ -64,8 +73,9 @@ export function CommunityCommentsSheet({
   // A new post (or none) starts with an empty composer.
   useEffect(() => {
     setNewCommentContent("");
+    setAnonymous(ownAnonymousPost);
     void resetAttachment();
-  }, [postId, resetAttachment]);
+  }, [postId, ownAnonymousPost, resetAttachment]);
 
   function closeSheet() {
     setNewCommentContent("");
@@ -88,7 +98,7 @@ export function CommunityCommentsSheet({
       const result = await communityApi.addComment(
         targetId,
         newCommentContent.trim(),
-        true,
+        anonymous || anonymousMode,
         attachments,
       );
       onReplied(targetId, mapCommunityComment(result.comment, true), result.commentsCount);
@@ -138,7 +148,7 @@ export function CommunityCommentsSheet({
               className="text-[15px] font-bold"
               style={{ color: colors.foreground, fontFamily: fonts.heading }}
             >
-              Thread Discussion
+              Replies
             </Text>
             <View className="w-5" />
           </View>
@@ -167,25 +177,16 @@ export function CommunityCommentsSheet({
                     style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}
                   >
                     <View className="flex-row items-center gap-3">
-                      <View
-                        className="w-9 h-9 rounded-full items-center justify-center"
-                        style={{ backgroundColor: colors.primaryLight }}
-                      >
-                        <Text
-                          className="text-sm font-bold"
-                          style={{ color: colors.primary, fontFamily: fonts.body }}
-                        >
-                          {post.avatar}
-                        </Text>
-                      </View>
+                      <MemberAvatar name={post.shownName} size={36} />
                       <Text
+                        userText={!post.isOwner && Boolean(post.shownName)}
                         className="text-[13px] font-bold"
                         style={{ color: colors.foreground, fontFamily: fonts.body }}
                       >
                         {post.author}
                       </Text>
                     </View>
-                    <Text
+                    <Text userText
                       className="mt-3 text-sm leading-5"
                       style={{ color: colors.foreground, fontFamily: fonts.body }}
                     >
@@ -198,7 +199,7 @@ export function CommunityCommentsSheet({
                     skeleton/replies/empty note 16px below it. */}
                 <View className="mt-5 gap-4" style={{ paddingBottom: 16 }}>
                   <Text
-                    className="text-xs font-bold tracking-widest uppercase mb-1"
+                    className="text-xs font-bold mb-1"
                     style={{ color: colors.mutedText, fontFamily: fonts.body }}
                   >
                     Responses
@@ -215,12 +216,7 @@ export function CommunityCommentsSheet({
             }
             ListEmptyComponent={
               !isLoading && post ? (
-                <Text
-                  className="text-xs text-center italic my-6"
-                  style={{ color: colors.mutedText, fontFamily: fonts.body }}
-                >
-                  Be the first one to leave a supportive reply!
-                </Text>
+                <EmptyState compact icon="comment-text-outline" title="No replies yet" message="Be the first to say something kind." />
               ) : null
             }
           />
@@ -286,6 +282,10 @@ export function CommunityCommentsSheet({
               </View>
             )}
 
+            <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+              <PostingAs anonymous={anonymous} onChange={setAnonymous} size={24} />
+            </View>
+
             <View className="px-4 pt-3 flex-row items-center gap-2">
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a photo" onPress={attachment.pickImage}>
                 <Icon set="ion" name="image-outline" size={20} color={colors.mutedText} />
@@ -305,7 +305,7 @@ export function CommunityCommentsSheet({
             <View className="px-4 pt-2 pb-1 flex-row items-center gap-3">
               <TextInput
                 accessibilityLabel="Reply"
-                placeholder="Post your reply..."
+                placeholder="Write a reply"
                 placeholderTextColor={colors.mutedText}
                 value={newCommentContent}
                 onChangeText={setNewCommentContent}
@@ -324,7 +324,7 @@ export function CommunityCommentsSheet({
           )}
         </View>
       </KeyboardAvoidingView>
-      <AppLockCover />
+      {visible ? <AppModalHost inline /> : null}
     </Modal>
   );
 }

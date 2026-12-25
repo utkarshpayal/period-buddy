@@ -5,6 +5,7 @@ import { useTheme } from "../theme";
 import { PostAttachmentView } from "./PostAttachmentView";
 import type { Comment } from "./types";
 import { Icon } from "../Icon";
+import { MemberAvatar } from "./MemberAvatar";
 
 // One reply in the comments sheet. Memoized so typing in the reply box (which
 // re-renders the whole screen) doesn't re-render every reply.
@@ -34,17 +35,19 @@ export const CommentRow = React.memo(function CommentRow({
               backgroundColor: colors.successLight,
             }}
           />
+        ) : !isExpert ? (
+          <MemberAvatar name={comment.shownName} size={36} />
         ) : (
           <View
             className="w-9 h-9 rounded-full items-center justify-center"
             style={{
-              backgroundColor: isExpert ? colors.successLight : colors.primaryLight,
+              backgroundColor: colors.successLight,
             }}
           >
             <Text
               className="text-sm font-bold"
               style={{
-                color: isExpert ? colors.success : colors.primary,
+                color: colors.success,
                 fontFamily: fonts.body,
               }}
             >
@@ -88,6 +91,7 @@ export const CommentRow = React.memo(function CommentRow({
           <View className="flex-1 pr-2">
             <View className="flex-row items-center flex-wrap gap-1.5">
               <Text
+                userText={!comment.isOwner && Boolean(comment.shownName)}
                 className="text-xs font-bold"
                 style={{ color: colors.foreground, fontFamily: fonts.body }}
               >
@@ -143,7 +147,7 @@ export const CommentRow = React.memo(function CommentRow({
           </View>
         </View>
 
-        <Text
+        <Text userText
           className="text-xs font-medium mt-1.5 leading-4"
           style={{ color: colors.foreground, fontFamily: fonts.body }}
         >

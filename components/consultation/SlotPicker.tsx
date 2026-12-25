@@ -278,37 +278,39 @@ export function SlotPicker({
         {renderBody()}
       </ScrollView>
 
-      {/* What's picked, and the way on to payment */}
-      <View
-        style={{
-          borderTopWidth: 1,
-          borderColor: colors.border,
-          paddingHorizontal: GUTTER,
-          paddingTop: 14,
-          paddingBottom: Math.max(16, insets.bottom + 8),
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 16,
-        }}
-      >
-        <View style={{ flex: 1 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              ...body,
-              fontSize: 14,
-              fontWeight: "700",
-              color: selectedSlotStart ? colors.foreground : colors.mutedText,
-            }}
-          >
-            {selectedSlotStart ? formatSessionWhen(selectedSlotStart) : "Select a time"}
-          </Text>
-          <Text numberOfLines={1} style={{ ...label, fontSize: 13, marginTop: 2 }}>
-            {fee ? `${fee} · 1 session` : "Booking isn't open yet"}
-          </Text>
+      {/* What's picked, and the way on to payment (nothing to pick, no footer) */}
+      {slotDays.length ? (
+        <View
+          style={{
+            borderTopWidth: 1,
+            borderColor: colors.border,
+            paddingHorizontal: GUTTER,
+            paddingTop: 14,
+            paddingBottom: Math.max(16, insets.bottom + 8),
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 16,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            <Text
+              numberOfLines={1}
+              style={{
+                ...body,
+                fontSize: 14,
+                fontWeight: "700",
+                color: selectedSlotStart ? colors.foreground : colors.mutedText,
+              }}
+            >
+              {selectedSlotStart ? formatSessionWhen(selectedSlotStart) : "Select a time"}
+            </Text>
+            <Text numberOfLines={1} style={{ ...label, fontSize: 13, marginTop: 2 }}>
+              {fee ? `${fee} · 1 session` : "Booking isn't open yet"}
+            </Text>
+          </View>
+          <Button label="Continue" size="md" onPress={onContinue} disabled={!canContinue} />
         </View>
-        <Button label="Continue" size="md" onPress={onContinue} disabled={!canContinue} />
-      </View>
+      ) : null}
     </BottomSheet>
   );
 }

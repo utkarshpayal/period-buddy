@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { PanResponder, View, type LayoutChangeEvent } from "react-native";
-import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from "react-native-svg";
+import { SvgText } from "../TranslatedText";
 import { niceRange, shortDay, type Point } from "../../lib/chartData";
 import { useTheme } from "../theme";
 import { withAlpha } from "../ui-tokens";

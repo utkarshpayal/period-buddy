@@ -73,10 +73,6 @@ export function IntroView({ history, onStart }: { history: ScreeningHistoryItem[
     <>
       <Animated.View entering={FadeInDown.duration(motion.duration.slow)}>
         <GradientCard colors={getHeroGradient(colors, isDark)} style={{ padding: 22, gap: 10 }}>
-          <Icon set="mci" name="stethoscope" size={150} color="#fff" style={{ position: "absolute", right: -30, bottom: -36, opacity: 0.1 }} />
-          <Text style={{ color: "#fff", opacity: 0.85, fontSize: 12, fontWeight: "800", letterSpacing: 1.3, textTransform: "uppercase", fontFamily: fonts.body }}>
-            Symptom checker
-          </Text>
           <Text maxFontSizeMultiplier={1.25} style={{ color: "#fff", fontSize: 25, lineHeight: 31, fontWeight: "800", letterSpacing: -0.6, fontFamily: fonts.heading }}>
             Understand what your body is telling you
           </Text>
@@ -90,7 +86,7 @@ export function IntroView({ history, onStart }: { history: ScreeningHistoryItem[
       <Text accessibilityRole="header" style={{ marginTop: 28, marginBottom: 12, fontSize: 17, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}>
         How it works
       </Text>
-      <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingHorizontal: 16, ...getShadow(colors, isDark) }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingHorizontal: 16, ...getShadow(colors, isDark) }}>
         {how.map((item, i) => (
           <View key={item.title} style={{ flexDirection: "row", gap: 14, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderColor: colors.track, alignItems: "center" }}>
             <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryLight }}>
@@ -113,7 +109,7 @@ export function IntroView({ history, onStart }: { history: ScreeningHistoryItem[
           <Text accessibilityRole="header" style={{ marginTop: 28, marginBottom: 12, fontSize: 17, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}>
             Your recent checks
           </Text>
-          <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingHorizontal: 16, ...getShadow(colors, isDark) }}>
+          <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingHorizontal: 16, ...getShadow(colors, isDark) }}>
             {history.slice(0, 3).map((item, i) => {
               const risk = riskStyle(item.riskLevel, colors);
               return (
@@ -177,7 +173,7 @@ export function SafetyCheckView({
         title="First, a quick safety check"
         subtitle="Is any of this happening to you right now? These need a doctor rather than a questionnaire. Most people tick none."
       />
-      <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", overflow: "hidden", ...getShadow(colors, isDark) }}>
+      <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", overflow: "hidden", ...getShadow(colors, isDark) }}>
         {RED_FLAG_ITEMS.map((item, i) => {
           const checked = picks.includes(item.id);
           return (
@@ -270,7 +266,7 @@ export function ConditionPicker({
                 accessibilityLabel={`${item.label}: ${item.signs}. 8 questions, about 2 minutes`}
                 style={{
                   backgroundColor: colors.surface,
-                  borderRadius: 22,
+                  borderRadius: 24,
                   borderCurve: "continuous",
                   padding: 16,
                   minHeight: compact ? undefined : 168,
@@ -336,7 +332,7 @@ export function QuestionView({
       <StepHeader step={3} title={conditionLabel(condition)} />
       {/* Progress through the questions */}
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-        <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 12.5, fontWeight: "800", letterSpacing: 0.8, textTransform: "uppercase", color: colors.primaryDark, fontFamily: fonts.body }}>
+        <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 13, fontWeight: "600", color: colors.primaryDark, fontFamily: fonts.body }}>
           {`Question ${index + 1} of ${total}`}
         </Text>
       </View>
@@ -455,7 +451,7 @@ function ScoreRing({ score }: { score: number }) {
 function ResultSection({ icon, title, tint, children }: { icon: string; title: string; tint: string; children: React.ReactNode }) {
   const { colors, fonts, isDark } = useTheme();
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", padding: 18, marginTop: 14, ...getShadow(colors, isDark) }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 18, marginTop: 14, ...getShadow(colors, isDark) }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 10 }}>
         <Icon set="ion" name={icon as never} size={18} color={tint} />
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={{ fontSize: 15.5, fontWeight: "800", color: colors.foreground, fontFamily: fonts.heading }}>
@@ -489,7 +485,7 @@ export function ResultView({
           <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
             <ScoreRing score={result.score} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: "#fff", opacity: 0.85, fontSize: 12, fontWeight: "800", letterSpacing: 1.1, textTransform: "uppercase", fontFamily: fonts.body }}>
+              <Text style={{ color: "#fff", opacity: 0.85, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
                 {conditionLabel(result.condition)}
               </Text>
               <Text maxFontSizeMultiplier={1.25} style={{ color: "#fff", fontSize: 21, lineHeight: 27, fontWeight: "800", marginTop: 4, fontFamily: fonts.heading }}>

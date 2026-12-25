@@ -53,3 +53,10 @@ export function timeAgo(iso: string | undefined, { now = Date.now(), compact = f
   if (hours < 24) return `${hours}h ago`;
   return `${days}d ago`;
 }
+
+export function compactRange(range: string): string {
+  const m = /^(\w+) (\d+)-(\w+) (\d+)$/.exec(range.trim());
+  const nb = (t: string) => t.replace(/ /g, "\u00A0");
+  if (!m) return nb(range);
+  return m[1] === m[3] ? nb(`${m[1]} ${m[2]}–${m[4]}`) : nb(`${m[1]} ${m[2]} – ${m[3]} ${m[4]}`);
+}

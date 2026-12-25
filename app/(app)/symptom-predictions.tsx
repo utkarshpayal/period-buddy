@@ -21,6 +21,7 @@ import { dateFromDayKey, formatShortDate } from "../../lib/format";
 import { SAMPLE_SYMPTOM_PREDICTIONS, sampleNextCycleStart } from "../../lib/symptomDemo";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
+import { HeroCard } from "../../components/HeroCard";
 import { motion } from "../../components/motion";
 
 const PHASE_ORDER: CyclePhase[] = ["period", "follicular", "ovulation", "luteal"];
@@ -200,7 +201,7 @@ function SymptomPredictionsContent({ refreshKey }: { refreshKey: number }) {
   const stageColors = useMemo<Record<CyclePhase, { solid: string; soft: string }>>(
     () => ({
       period: { solid: colors.rose, soft: colors.roseLight },
-      follicular: { solid: colors.mint, soft: colors.mintLight },
+      follicular: { solid: colors.coral, soft: colors.coralLight },
       ovulation: { solid: colors.lavender, soft: colors.lavenderLight },
       luteal: { solid: colors.gold, soft: colors.goldLight },
     }),
@@ -235,8 +236,6 @@ function SymptomPredictionsContent({ refreshKey }: { refreshKey: number }) {
 
   const card = {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 24,
     ...getShadow(colors, isDark),
   } as const;
@@ -291,39 +290,29 @@ function SymptomPredictionsContent({ refreshKey }: { refreshKey: number }) {
 
                 {/* Right now, in plain sentences */}
                 {currentPhase ? (
-                  <Animated.View
-                    entering={FadeInDown.duration(motion.duration.slow)}
-                    style={{
-                      ...card,
-                      padding: 20,
-                      marginBottom: 28,
-                      backgroundColor: stageColors[currentPhase].soft,
-                      borderColor: isDark ? colors.border : "transparent",
-                    }}
-                  >
-                    <Text style={{ fontSize: 13, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}>
-                      {`Today${data?.cycleDay ? ` · day ${data.cycleDay} of your cycle` : ""}`}
-                    </Text>
-                    <Text style={{ marginTop: 6, fontSize: 22, lineHeight: 29, fontWeight: "800", color: colors.foreground, fontFamily: fonts.heading }}>
-                      {data?.daysLate
-                        ? `Your period is ${data.daysLate} day${data.daysLate === 1 ? "" : "s"} late`
-                        : daysAway != null && daysAway > 0
-                        ? `Your period is due in ${daysAway} day${daysAway === 1 ? "" : "s"}`
-                        : STAGES[currentPhase].title}
-                    </Text>
-                    <Text style={{ marginTop: 8, fontSize: 15, lineHeight: 22, color: colors.foreground, fontFamily: fonts.body }}>
-                      {nowItems.length
-                        ? `Around this time you usually get ${listInWords(nowItems.map((p) => p.symptom))}.`
-                        : "You don't usually log symptoms at this point in your cycle."}
-                    </Text>
-                    {data?.nextCycleStart && daysAway != null && daysAway > 0 ? (
-                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14 }}>
-                        <Icon set="ion" name="calendar-outline" size={15} color={colors.mutedText} />
-                        <Text style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
-                          Expected around {formatShortDate(dateFromDayKey(data.nextCycleStart))}
+                  <Animated.View entering={FadeInDown.duration(motion.duration.slow)}>
+                    <HeroCard
+                      style={{ marginBottom: 28 }}
+                      eyebrow={`Today${data?.cycleDay ? ` · day ${data.cycleDay} of your cycle` : ""}`}
+                      title={
+                        data?.daysLate
+                          ? `Your period is ${data.daysLate} day${data.daysLate === 1 ? "" : "s"} late`
+                          : daysAway != null && daysAway > 0
+                            ? `Your period is due in ${daysAway} day${daysAway === 1 ? "" : "s"}`
+                            : STAGES[currentPhase].title
+                      }
+                      body={
+                        nowItems.length
+                          ? `Around this time you usually get ${listInWords(nowItems.map((p) => p.symptom))}.`
+                          : "You don't usually log symptoms at this point in your cycle."
+                      }
+                    >
+                      {data?.nextCycleStart && daysAway != null && daysAway > 0 ? (
+                        <Text style={{ fontSize: 13.5, color: "rgba(255,255,255,0.75)", fontFamily: fonts.body }}>
+                          {`Expected around ${formatShortDate(dateFromDayKey(data.nextCycleStart))}`}
                         </Text>
-                      </View>
-                    ) : null}
+                      ) : null}
+                    </HeroCard>
                   </Animated.View>
                 ) : null}
 

@@ -18,17 +18,11 @@ export function fileBadge(mimeType: string | undefined) {
 }
 
 /**
- * The file's extension on a small tinted page, standing in for a thumbnail:
- * rose for PDFs, sky for photos, lavender for anything else (the app's soft tints).
+ * The file's extension on a small tinted page, standing in for a thumbnail.
  */
 export function PageBadge({ label }: { label: string }) {
   const { colors, fonts } = useTheme();
-  const tint =
-    label === "PDF"
-      ? { fg: colors.primaryDark, bg: colors.primaryLight }
-      : label === "FILE"
-        ? { fg: colors.secondary, bg: colors.secondaryLight }
-        : { fg: colors.sky, bg: colors.skyLight };
+  const tint = { fg: colors.primaryDark, bg: colors.primaryLight };
   return (
     <View style={{ width: 36, height: 44, borderRadius: 10, borderTopRightRadius: 16, backgroundColor: tint.bg, justifyContent: "flex-end", alignItems: "center", paddingBottom: 7 }}>
       <Text maxFontSizeMultiplier={1} style={{ fontSize: 10, fontWeight: "800", letterSpacing: 0.4, color: tint.fg, fontFamily: fonts.body }}>
@@ -94,7 +88,7 @@ export function DocumentCard({
         }}
       >
         <View style={{ flex: 1, minWidth: 0 }}>
-          <Text
+          <Text userText
             numberOfLines={1}
             maxFontSizeMultiplier={1.4}
             style={{ fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.foreground, fontFamily: fonts.body }}
@@ -138,7 +132,7 @@ export function DocumentCard({
 export function DocumentListSkeleton({ count = 5 }: { count?: number }) {
   const { colors, isDark } = useTheme();
   return (
-    <View accessibilityLabel="Loading documents" style={{ borderRadius: 22, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
+    <View accessibilityLabel="Loading documents" style={{ borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
       {Array.from({ length: count }).map((_, i) => (
         <View key={i} style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: 16 }}>
           <SkeletonBlock width={36} height={44} radius={10} />

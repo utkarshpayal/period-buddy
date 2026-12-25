@@ -52,6 +52,10 @@ export type ThemeColors = {
   mintLight: string;
   // Two extra category accents (log-modal option groups, gradient stat
   // cards) — the base rose/lavender/mint trio doesn't cover blue or gold.
+  // The logo's second colour. `coral` is for shapes; text uses `coralText`.
+  coral: string;
+  coralLight: string;
+  coralText: string;
   sky: string;
   skyLight: string;
   gold: string;
@@ -68,8 +72,8 @@ export type ThemeColors = {
 export type ThemeFonts = {
   heading: string;
   body: string;
+  /** Same typeface; for number-like text, usually with tabular-nums. */
   mono: string;
-  monoSemiBold: string;
 };
 
 type ThemeContextValue = {
@@ -97,8 +101,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({
       heading: "Manrope",
       body: "Manrope",
-      mono: "IBM Plex Mono",
-      monoSemiBold: "IBMPlexMono-SemiBold",
+      mono: "Manrope",
     }),
     []
   );
@@ -108,15 +111,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       colors: {
         ...(isDark
         ? {
-            // Plum night — dark doesn't mean black: layered shades of one deep
-            // aubergine, each step clearly lighter (page → card → raised →
+            // Berry night: dark doesn't mean black, but layered shades of the
+            // brand's deep berry, each step clearly lighter (page → card → raised →
             // borders), so every surface and edge is easy to see. Bright but
             // not pure-white text, and clear accents that stay soft (no neon).
             // Every text token clears ≥5.4:1 on surfaceStrong, ≥4.8:1 on its tint.
-            background: "#1B1424",
-            surface: "#2A2136",
-            surfaceSoft: "#322840",
-            surfaceStrong: "#3D3149",
+            background: "#23141F",
+            surface: "#33202D",
+            surfaceSoft: "#3C2836",
+            surfaceStrong: "#483241",
             primary: "#F48FB5",
             primaryDark: "#F9A9C7",
             primaryLight: "rgba(244, 143, 181, 0.18)",
@@ -127,13 +130,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             // Dark-mode accent already clears ~9:1 on surface as text, so no
             // separate darkened variant is needed.
             accentText: "#8FD9C4",
-            foreground: "#F5EFF8",
-            border: "#4A3D58",
+            foreground: "#F8EFF4",
+            border: "#584051",
             button: "#F48FB5",
-            buttonText: "#2A1020",
-            text: "#F5EFF8",
-            mutedText: "#C2B5CC",
-            input: "#30263D",
+            buttonText: "#2B0A1C",
+            text: "#F8EFF4",
+            mutedText: "#CBB6C3",
+            input: "#3A2734",
             success: "#8ED6A8",
             successLight: "rgba(142, 214, 168, 0.17)",
             warning: "#F2C87E",
@@ -148,69 +151,74 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
             lavenderLight: "rgba(195, 179, 245, 0.17)",
             mint: "#8FD9C4",
             mintLight: "rgba(143, 217, 196, 0.17)",
+            coral: "#FF9C88",
+            coralLight: "rgba(255, 156, 136, 0.17)",
+            coralText: "#FFAE9D",
             sky: "#92BDF0",
             skyLight: "rgba(146, 189, 240, 0.17)",
             gold: "#E9C97A",
             goldLight: "rgba(233, 201, 122, 0.18)",
-            shadow: "rgba(8, 4, 14, 0.6)",
-            overlay: "rgba(12, 8, 18, 0.7)",
-            track: "#3D3149",
+            shadow: "rgba(12, 3, 8, 0.6)",
+            overlay: "rgba(16, 5, 11, 0.72)",
+            track: "#483241",
           }
         : {
-            // Buddy light — soft blush with lavender & mint accents (the
-            // "Cycle App Home" design: deep rose primary, warm plum text).
-            background: "#FBF6F8",
+            // The website's palette: near-white blush page, Embrace rose, berry text.
+            background: "#FBF7F9",
             surface: "#FFFFFF",
-            surfaceSoft: "#FCF5F7",
-            surfaceStrong: "#F3DEE6",
+            surfaceSoft: "#FAF4F7",
+            surfaceStrong: "#F1DFE7",
             // ~4.5:1 on the blush background and under white button text
             // (WCAG AA for normal-size text).
-            primary: "#D22E66",
+            primary: "#C2416F",
             // Text-safe rose: ~4.5:1 even on primaryLight tints (chips, badges).
-            primaryDark: "#C32A5D",
-            primaryLight: "#FCE3EC",
-            secondary: "#7550D5",          // lavender
-            secondaryLight: "#EFE9FA",
+            primaryDark: "#A8345E",
+            primaryLight: "#FAEAF0",
+            secondary: "#6F51C4",          // lavender
+            secondaryLight: "#F1EDFA",
             accent: "#9FD8C9",             // mint
-            accentLight: "#E5F4EC",
+            accentLight: "#EAF4EF",
             // ~6.1:1 on white / ~5.1:1 on accentLight — accent itself is
             // only ~1.6:1 as text, so this darkened mint is what actually
             // reads as text/label color while accent stays for icon/wash use.
             accentText: "#1F6E5B",
-            foreground: "#241A20",
+            foreground: "#2B0A1C",
             // Soft line for cards and outlined buttons; still visible as an
             // input outline on the blush background.
-            border: "#EADCE2",
-            button: "#D22E66",
+            border: "#EEE1E8",
+            button: "#C2416F",
             buttonText: "#FFFFFF",
-            text: "#241A20",
+            text: "#2B0A1C",
             // ~5.6:1 on white: clears WCAG AA for the 400+ places it's used
             // as helper text and placeholders.
-            mutedText: "#75666D",
-            input: "#FCF5F7",
+            mutedText: "#76616C",
+            input: "#FAF4F7",
             // success/warning/sky/lavender (and their mint/gold aliases) clear
             // 4.5:1 as text on background, surface and their own Light tints.
             success: "#2B7A51",
-            successLight: "#E5F4EC",
+            successLight: "#EAF4EF",
             warning: "#A15D18",
-            warningLight: "#FDF0DD",
+            warningLight: "#FBF2E5",
             danger: "#B03A56",
-            dangerLight: "#FADCE1",
+            dangerLight: "#FAE6EA",
             info: "#6B4FB8",
-            infoLight: "#EFE9FA",
-            rose: "#E8618F",
-            roseLight: "#FCE3EC",
-            lavender: "#7550D5",
-            lavenderLight: "#EFE9FA",
+            infoLight: "#F1EDFA",
+            rose: "#C2416F",
+            roseLight: "#FAEAF0",
+            lavender: "#6F51C4",
+            lavenderLight: "#F1EDFA",
             mint: "#2B7A51",
-            mintLight: "#E5F4EC",
+            mintLight: "#EAF4EF",
+            coral: "#FF8A73",
+            coralLight: "#FFEFEB",
+            coralText: "#B0452E",
             sky: "#3D6BB5",
-            skyLight: "#E6EEFA",
+            skyLight: "#EBF1FA",
             gold: "#A15D18",
-            goldLight: "#FDF0DD",
-            shadow: "rgba(60, 20, 40, 1)",
-            overlay: "rgba(36, 26, 32, 0.4)",
-            track: "#F4ECF0",
+            goldLight: "#FBF2E5",
+            shadow: "rgba(43, 10, 28, 1)",
+            overlay: "rgba(43, 10, 28, 0.45)",
+            track: "#F4EBF0",
           }),
         ...overrides,
       } as ThemeColors,

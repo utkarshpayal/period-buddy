@@ -108,7 +108,7 @@ assets/
 ├── images/illustrations/
 ├── animations/, models/  Lottie animations and 3D models
 ├── sounds/              Custom notification sound
-├── fonts/               Manrope, IBM Plex Mono
+├── fonts/               Manrope
 └── google-services.json, GoogleService-Info.plist   Firebase client configs
 plugins/                 Expo config plugin (withUpiAppQueries.js: UPI app queries)
 scripts/                 Asset generators (3D body model, Lottie)

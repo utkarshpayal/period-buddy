@@ -75,10 +75,9 @@ export const HABIT_CATEGORY_COLORS = {
   care: "#e8618f",
 };
 
-export function getScreenGradient(colors: ThemeColors, isDark: boolean) {
-  return isDark
-    ? [colors.background, "#251B31", colors.background]
-    : [colors.background, colors.primaryLight, colors.background];
+/** The page behind the sign-in screens: one flat colour, like every other screen. */
+export function getScreenGradient(colors: ThemeColors, _isDark: boolean) {
+  return [colors.background, colors.background, colors.background];
 }
 
 export function getSurfaceGradient(colors: ThemeColors, isDark: boolean) {
@@ -87,16 +86,11 @@ export function getSurfaceGradient(colors: ThemeColors, isDark: boolean) {
     : [colors.surface, "#fbfdff"];
 }
 
-export function getHeroGradient(colors: ThemeColors, isDark: boolean) {
-  // Saturated in both themes — this card always carries white text, so it
-  // can't use the pale *Light tint tokens (dark mode already avoided that;
-  // light mode used to use them and the text became unreadable).
-  // Light: rose into a deeper berry, so the card stays one warm colour.
-  // Dark: jewel tones (berry → plum → indigo), never the pastel accent
-  // tokens, which made white text unreadable (white clears 6.4:1+ on each).
-  return isDark
-    ? ["#9C3D68", "#71347A", "#463A8A"]
-    : [colors.primary, colors.primaryDark, "#9C3A86"];
+export function getHeroGradient(_colors: ThemeColors, isDark: boolean) {
+  // Deep berry, the brand's dark surface (the website's footer and heroes). It
+  // always carries white text (8:1+ on every stop). Dark mode lifts it, so the
+  // card still stands off the page.
+  return isDark ? ["#6A2347", "#561C3B", "#481732"] : ["#4A1431", "#380F26", "#2B0A1C"];
 }
 
 export function getActionGradient(colors: ThemeColors) {
@@ -125,25 +119,11 @@ export function getSoftTints(colors: ThemeColors) {
 // pale background wash so every symptom category reads as its own color,
 // mirroring how the reference tracker app color-codes its logging chips.
 export function getLogCategoryTints(colors: ThemeColors) {
-  // `fill` is the solid color for a filled shape (a selected option's icon
-  // circle) — everywhere else defaults to the same value as `color`. mood/
-  // skin are the one place `color` and `fill` diverge, and both need
-  // `accentText`: `accent` itself is a ~1.6:1 pale mint wash, unreadable
-  // either as the icon/text foreground (`color`) OR as a filled circle's
-  // background with a white icon drawn on top (`fill`) — accentText is the
-  // same mint hue darkened for contrast, so it works for both roles.
+  // Every section wears brand rose; its icon and title tell it apart.
+  const rose = { color: colors.primaryDark, light: colors.primaryLight, fill: colors.primary };
   return {
-    flow: { color: colors.rose, light: colors.roseLight, fill: colors.rose },
-    ovulation: { color: colors.success, light: colors.successLight, fill: colors.success },
-    sex: { color: colors.danger, light: colors.dangerLight, fill: colors.danger },
-    mood: { color: colors.accentText, light: colors.accentLight, fill: colors.accentText },
-    symptoms: { color: colors.warning, light: colors.warningLight, fill: colors.warning },
-    discharge: { color: colors.sky, light: colors.skyLight, fill: colors.sky },
-    digestion: { color: colors.secondary, light: colors.secondaryLight, fill: colors.secondary },
-    pregnancy: { color: colors.gold, light: colors.goldLight, fill: colors.gold },
-    activity: { color: colors.success, light: colors.successLight, fill: colors.success },
-    energy: { color: colors.secondary, light: colors.secondaryLight, fill: colors.secondary },
-    skin: { color: colors.accentText, light: colors.accentLight, fill: colors.accentText },
+    flow: rose, ovulation: rose, sex: rose, mood: rose, symptoms: rose, discharge: rose,
+    digestion: rose, pregnancy: rose, activity: rose, energy: rose, skin: rose,
   };
 }
 
@@ -162,45 +142,39 @@ export function getSeverityColor(
 // Android drew `boxShadow` only from API 28 (Android 9); older budget phones
 // keep the legacy elevation shadow.
 const LAYERED_SHADOWS = Platform.OS !== "android" || Number(Platform.Version) >= 28;
-// Inset shadows came a version later (API 29).
-const INSET_SHADOWS = Platform.OS !== "android" || Number(Platform.Version) >= 29;
 
-// The card shadow: a hairline ring (an edge without a border, so layouts don't
-// move), a tight contact shadow and a wide, soft, plum-tinted ambient one. In
-// dark mode the ring is a faint light edge, since a shadow can't lift a card
-// off a dark page.
+// The card edge: a hairline ring (not a border, so layouts don't move) and a
+// barely-there shadow. Cards sit flat on the page, as on the website; in dark
+// mode the ring is a faint light edge.
 const CARD_SHADOW = {
-  light: "0 0 0 1px rgba(60, 20, 40, 0.035), 0 1px 2px rgba(60, 20, 40, 0.05), 0 10px 28px -6px rgba(60, 20, 40, 0.10)",
-  dark: "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(8, 4, 14, 0.4), 0 14px 32px -10px rgba(8, 4, 14, 0.6)",
+  light: "0 0 0 1px rgba(43, 10, 28, 0.065), 0 1px 2px rgba(43, 10, 28, 0.03)",
+  dark: "0 0 0 1px rgba(255, 255, 255, 0.07), 0 1px 2px rgba(12, 3, 8, 0.4)",
 };
-// Dark cards also catch light on their top edge: a 1px inner highlight.
-const DARK_TOP_LIGHT = "inset 0 1px 0 rgba(255, 255, 255, 0.07)";
 
 export function getShadow(colors: ThemeColors, isDark: boolean): ViewStyle {
   if (LAYERED_SHADOWS) {
-    return { boxShadow: isDark ? (INSET_SHADOWS ? `${DARK_TOP_LIGHT}, ${CARD_SHADOW.dark}` : CARD_SHADOW.dark) : CARD_SHADOW.light };
+    return { boxShadow: isDark ? CARD_SHADOW.dark : CARD_SHADOW.light };
   }
   return {
     shadowColor: colors.shadow,
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: isDark ? 0.28 : 0.06,
-    shadowRadius: 24,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: isDark ? 0.24 : 0.05,
+    shadowRadius: 6,
+    elevation: 1,
   };
 }
 
 /**
- * A coloured glow under a filled accent element (the hero card, today's day,
- * the primary quick action): a tight shadow plus a wide soft one in `color`.
- * Dark mode gets a plain soft shadow instead: coloured halos on a dark page
- * read as neon and strain the eyes at night.
+ * A soft lift under a filled accent element (the hero card, today's day, the
+ * primary quick action), tinted with `color` but quiet enough to read as a
+ * shadow, never a glow. Dark mode gets a plain one.
  */
 export function getGlow(color: string, isDark: boolean, strength: "soft" | "strong" = "soft"): ViewStyle {
   if (isDark) {
     if (LAYERED_SHADOWS) return { boxShadow: `0 2px 6px rgba(0, 0, 0, 0.35), 0 ${strength === "strong" ? 14 : 8}px ${strength === "strong" ? 28 : 18}px -8px rgba(0, 0, 0, 0.55)` };
     return { shadowColor: "#000000", shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 4 };
   }
-  const [near, far] = strength === "strong" ? [0.28, 0.32] : [0.22, 0.26];
+  const [near, far] = strength === "strong" ? [0.1, 0.2] : [0.08, 0.14];
   if (LAYERED_SHADOWS) {
     return { boxShadow: `0 2px 6px ${withAlpha(color, near)}, 0 ${strength === "strong" ? 16 : 10}px ${strength === "strong" ? 32 : 22}px -8px ${withAlpha(color, far)}` };
   }

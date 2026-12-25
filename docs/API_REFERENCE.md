@@ -29,6 +29,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | POST | `/api/auth/signup` | Start registration, emails an OTP |
 | POST | `/api/auth/verify-otp` | Verify OTP, creates the account |
 | POST | `/api/auth/resend-otp` | Resend the signup OTP |
+| POST | `/api/auth/password/forgot`, `/verify`, `/reset` | Forgot password: email a code, check it, set the new password (returns a session) |
 | POST | `/api/auth/google` | Google Sign-In (ID token) |
 | POST | `/api/auth/onboarding` | Save cycle length/last period/goals after signup |
 | GET | `/api/auth/profile` | Get the current user |
@@ -36,6 +37,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | POST | `/api/auth/fcm-token` | Register a push-notification device token (`{ token }` for the phone; `{ token, platform: "web" }` adds a browser token next to it) |
 | POST | `/api/auth/change-password` | Change password (signs out every other device) |
 | DELETE | `/api/auth/delete-account` | Delete account: signed out and hidden at once, erased 30 days later |
+| POST | `/api/auth/account/delete/request`, `/api/auth/account/delete/confirm` | Delete an account that has no password: emails a code, then erases everything at once |
 | GET | `/api/auth/dashboard` | Streak/wallet/summary — the single source `useUserStats.ts` fetches once and shares |
 | POST | `/api/auth/logout` | End this device's session |
 | POST | `/api/logout` | Legacy logout alias; also clears the push token |
@@ -45,7 +47,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | GET | `/api/auth/privacy` | AI consent and privacy settings |
 | PUT | `/api/auth/privacy/settings` | `hideNotificationDetails`, `newSignInAlerts`, `aiChatRetentionDays` |
 | PUT | `/api/auth/privacy/ai-consent` | Turn AI features on/off (AI endpoints answer 403 `AI_CONSENT_REQUIRED` while off) |
-| GET | `/api/auth/home-layout` | This person's Home layout (`order`, `hidden`, `shortcuts`, `shortcutStyles`, `blocks`; null = default) |
+| GET | `/api/auth/home-layout` | This person's Home layout (`order`, `hidden`, `shortcuts`, `blocks`; `shortcutStyles` is only used by older app versions) |
 | PUT | `/api/auth/home-layout` | Replace it (Profile → Customize Home) |
 | GET | `/api/auth/export-data` | "Download my data" (once per 5 minutes) |
 
@@ -241,7 +243,8 @@ match → AI → fallback) documented in the backend's `AI_ML_OVERVIEW.md`.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/api/voice-agent/converse` | One turn of the in-app voice/text agent (structured JSON reply) |
+| POST | `/api/voice-agent/converse` | One turn of the voice assistant: an answer, a saved log, a ticked habit, an undo or a screen to open |
+| POST | `/api/voice-agent/undo` | Take back the last thing the voice assistant saved |
 | POST | `/api/voice-agent/checkin-call` | An on-demand outbound check-in call (not called from the app) |
 | GET | `/api/voice-agent/checkin-call/schedule` | Get the recurring-call schedule |
 | PUT | `/api/voice-agent/checkin-call/schedule` | Save the recurring-call schedule |

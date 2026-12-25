@@ -14,7 +14,7 @@ import type { DayEntry } from "./AppState";
 import { flowOptions, symptomOptions, type LogOption } from "./logOptions";
 import { alert } from "../lib/alert";
 import { getFriendlyErrorMessage } from "../lib/api";
-import { addedSymptoms, parseDecimal } from "../lib/dayLog";
+import { parseDecimal } from "../lib/dayLog";
 import type { LogFocus } from "../lib/logFocus";
 import { BottomSheet } from "./BottomSheet";
 import { AppModalHost } from "./modals/AppModalHost";
@@ -129,7 +129,7 @@ const energyOptions: LogOption<NonNullable<DayEntry["energy"]>>[] = [
 // Hydrated "normal" digestion and retired exercise values have no chip; see hydrate().
 const knownExerciseValues = new Set(exerciseOptions.map((option) => option.value));
 
-/** Everything the form edits, in one comparable shape (dirty check, Quick Log warning). */
+/** Everything the form edits, in one comparable shape (dirty check). */
 type FormValues = {
   note: string;
   energy: DayEntry["energy"];
@@ -224,7 +224,6 @@ export default function DayDetailsModal({
   phaseLabel,
   onSaveEntry,
   onSaveNote,
-  onLogSymptom,
   onClearEntry,
   focusSection,
 }: {
@@ -234,8 +233,8 @@ export default function DayDetailsModal({
   /** The day being edited; the form loads from `entry` when this changes (not on every refetch). */
   dateKey?: string;
   /**
-   * Whether the day's saved log is known yet. Until then Save and Quick Log
-   * are off: a full save over a log that hasn't loaded would erase it.
+   * Whether the day's saved log is known yet. Until then Save
+   * is off: a full save over a log that hasn't loaded would erase it.
    */
   loaded?: boolean;
   /** The day's saved log couldn't be loaded: Save turns into Try again. */
@@ -248,8 +247,6 @@ export default function DayDetailsModal({
   /** Rejects when the save failed; the sheet then stays open with the error. */
   onSaveEntry?: (entry: Omit<DayEntry, "updatedAt">) => Promise<void>;
   onSaveNote?: (note: string) => void;
-  /** Quick Log: the tags picked that the day's log doesn't have yet. */
-  onLogSymptom?: (symptoms: string[]) => void;
   /** Deletes this day's saved log. The option only shows when there is a saved entry. */
   onClearEntry?: () => Promise<void>;
   /** When set, the modal scrolls to this section on open (Home quick actions). */
@@ -398,12 +395,6 @@ export default function DayDetailsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, focusSection]);
 
-  // Whether anything besides the symptom tags (which Quick Log saves) was
-  // changed in the sheet; those edits would be dropped.
-  function hasUnsavedByQuickLog() {
-    return formSignature !== formKey({ ...hydrated, symptoms: selectedSymptoms });
-  }
-
   function confirmDiscardIfDirty(onConfirm: () => void) {
     if (!isDirty || isSaving) {
       onConfirm();
@@ -494,36 +485,6 @@ export default function DayDetailsModal({
       savingRef.current = false;
       setIsSaving(false);
     }
-  }
-
-  function performQuickLog(symptoms: string[]) {
-    if (savingRef.current) return;
-    onLogSymptom?.(symptoms);
-    onClose();
-  }
-
-  function handleLog() {
-    if (savingRef.current || !loaded) return;
-    // Only what's new for the day; tags already on the log are kept as they are.
-    const added = addedSymptoms(selectedSymptoms, hydrated.symptoms);
-    if (added.length === 0) {
-      alert("Pick a symptom", "Quick Log saves the symptom tags you pick. Tap one first, or use \"Save Log\" for everything else.");
-      return;
-    }
-
-    if (hasUnsavedByQuickLog()) {
-      alert(
-        "Quick Log skips your other entries",
-        "You've filled in other sections (mood, flow, sleep, etc.) that Quick Log won't save — only your symptom tags will be logged. Use \"Save Log\" instead to keep everything.",
-        [
-          { text: "Keep editing", style: "cancel" },
-          { text: "Quick Log anyway", style: "destructive", onPress: () => performQuickLog(added) },
-        ],
-      );
-      return;
-    }
-
-    performQuickLog(added);
   }
 
   function toggleSymptom(symptom: string) {
@@ -707,9 +668,7 @@ export default function DayDetailsModal({
         <Text
           style={{ color: colors.mutedText, marginTop: 8, lineHeight: 20, fontFamily: fonts.body }}
         >
-          {phaseLabel
-            ? `${phaseLabel} — log what changed today`
-            : "Log what changed today"}
+          {phaseLabel ?? "Log how you feel"}
         </Text>
 
         {/* Menstrual flow */}
@@ -868,6 +827,7 @@ export default function DayDetailsModal({
                     Intimacy Notes sharing.
                   </Text>
                   <Switch
+                    {...({ activeThumbColor: "#FFFFFF" } as object)}
                     value={isIntimate}
                     onValueChange={setIsIntimate}
                     trackColor={{ true: colors.primary }}
@@ -1072,7 +1032,7 @@ export default function DayDetailsModal({
               )}
             </View>
 
-            <View style={{ flexDirection: "row", gap: 16, marginTop: 18 }}>
+            <View onLayout={(e) => recordSection("weight", e.nativeEvent.layout.y)} style={{ flexDirection: "row", gap: 16, marginTop: 18 }}>
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.foreground, fontWeight: "700", fontSize: 14, fontFamily: fonts.body }}>Weight (kg)</Text>
                 <TextInput
@@ -1197,34 +1157,6 @@ export default function DayDetailsModal({
         ) : (
           <Button label="Save log" size="md" onPress={handleSave} loading={isSaving || !loaded} style={{ flex: 1 }} />
         )}
-
-        <TouchableOpacity
-          onPress={handleLog}
-          disabled={isSaving || !loaded}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: isSaving || !loaded }}
-          style={{
-            backgroundColor: colors.input,
-            borderColor: colors.border,
-            borderRadius: 12,
-            borderWidth: 1,
-            flex: 1,
-            opacity: isSaving || !loaded ? 0.6 : 1,
-            paddingHorizontal: 16,
-            paddingVertical: 13,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.foreground,
-              fontWeight: "700",
-              textAlign: "center",
-              fontFamily: fonts.body,
-            }}
-          >
-            Quick Log
-          </Text>
-        </TouchableOpacity>
       </View>
 
       {entry && onClearEntry ? (
