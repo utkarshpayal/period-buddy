@@ -95,6 +95,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 | POST | `/api/consultation/order` | Create a Cashfree order + pending booking |
 | POST | `/api/consultation/verify` | Verify payment, activate the booking |
 | GET | `/api/consultation/my` | My bookings |
+| GET | `/api/consultation/:id/prescription` | The printable prescription: `{ html, fileName, number, pdfUrl }`. `pdfUrl` is a 10-minute link to the digitally signed PDF, or null |
 | GET | `/api/consultation/:id/messages` | Consultation chat history |
 | POST | `/api/consultation/:id/message` | Send a consultation chat message |
 | PATCH | `/api/consultation/:id/cancel` | Cancel, until the slot starts (paid or active); only the doctor or the server completes a session |

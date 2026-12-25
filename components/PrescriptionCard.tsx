@@ -42,7 +42,7 @@ export function PrescriptionCard({ consultation, doctorName }: { consultation: C
     <View className="rounded-2xl mb-4 border overflow-hidden" style={{ backgroundColor: colors.surface, borderColor: colors.primary }}>
       <View className="flex-row items-center gap-3 px-4 pt-4 pb-3" style={{ backgroundColor: colors.primaryLight }}>
         <View className="w-9 h-9 rounded-xl items-center justify-center" style={{ backgroundColor: colors.primary }}>
-          <Text style={{ color: colors.buttonText, fontFamily: "Georgia", fontSize: 18, fontWeight: "700" }}>℞</Text>
+          <Text style={{ color: colors.buttonText, fontFamily: fonts.heading, fontSize: 16, fontWeight: "800" }}>Rx</Text>
         </View>
         <View className="flex-1">
           <Text className="text-sm font-extrabold" style={{ color: colors.foreground, fontFamily: fonts.heading }}>
@@ -53,6 +53,15 @@ export function PrescriptionCard({ consultation, doctorName }: { consultation: C
           </Text>
         </View>
       </View>
+
+      {consultation.prescriptionCancelledAt ? (
+        <View className="flex-row gap-2 px-4 py-3" style={{ backgroundColor: colors.dangerLight }}>
+          <Icon set="feather" name="alert-triangle" size={16} color={colors.danger} style={{ marginTop: 2 }} />
+          <Text className="flex-1 text-sm font-bold" style={{ color: colors.danger, fontFamily: fonts.body }}>
+            {"Cancelled by your doctor. Please don't use it."}
+          </Text>
+        </View>
+      ) : null}
 
       <View className="px-4 pt-3">
         {rx?.diagnosis ? (
