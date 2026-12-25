@@ -77,7 +77,7 @@ test("mapCommunityComment maps regular anonymous member comment", () => {
 
   const mapped = mapCommunityComment(comment, false);
   assert.equal(mapped.author, "Anonymous member");
-  assert.equal(mapped.avatar, "AU");
+  assert.equal(mapped.shownName, null);
   assert.equal(mapped.expert, null);
 });
 
@@ -87,11 +87,12 @@ test("mapCommunityComment maps regular non-anonymous member comment", () => {
     content: "Hope you feel better soon!",
     createdAt: new Date().toISOString(),
     isAnonymous: false,
+    userId: { firstName: "Asha", lastName: "" },
   };
 
   const mapped = mapCommunityComment(comment, false);
-  assert.equal(mapped.author, "Community member");
-  assert.equal(mapped.avatar, "AU");
+  assert.equal(mapped.author, "Asha");
+  assert.equal(mapped.shownName, "Asha");
   assert.equal(mapped.expert, null);
 });
 
@@ -151,4 +152,17 @@ test("mapCommunityPost maps expertAnswerCount and comments", () => {
   assert.equal(mapped.comments[0].expert?.verified, true);
   assert.equal(mapped.comments[1].author, "Anonymous member");
   assert.equal(mapped.comments[1].expert, null);
+});
+
+test("a name never shows on an anonymous item, even if one came along", () => {
+  const user = { firstName: "Asha", lastName: "Rao" };
+  const post = { _id: "p2", id: "p2", content: "Hi", likes: 0, commentsCount: 0, isAnonymous: true, userId: user } as CommunityPost;
+  assert.equal(mapCommunityPost(post).author, "Anonymous member");
+  assert.equal(mapCommunityPost({ ...post, isAnonymous: undefined }).shownName, null);
+});
+
+test("your own post says You, and keeps how others see it", () => {
+  const post = { _id: "p3", id: "p3", content: "Hi", likes: 0, commentsCount: 0, isAnonymous: false, userId: { firstName: "Asha", lastName: "Rao", isOwn: true } } as CommunityPost;
+  assert.equal(mapCommunityPost(post).author, "You");
+  assert.equal(mapCommunityPost(post).shownName, "Asha");
 });

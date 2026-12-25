@@ -29,15 +29,15 @@ const GROUPS: { title: string; keys: AutoNotificationKey[] }[] = [
   { title: "Health and habits", keys: ["health_alerts", "daily_log"] },
 ];
 
-const ICONS: Record<AutoNotificationKey, { icon: string; tint: "rose" | "lavender" | "success" | "sky" | "gold" | "danger" }> = {
-  period_upcoming: { icon: "calendar-outline", tint: "rose" },
-  period_start: { icon: "water-outline", tint: "rose" },
-  period_late: { icon: "hourglass-outline", tint: "gold" },
-  phase_tips: { icon: "leaf-outline", tint: "success" },
-  symptom_heads_up: { icon: "pulse-outline", tint: "sky" },
-  fertile_window: { icon: "flower-outline", tint: "lavender" },
+const ICONS: Record<AutoNotificationKey, { icon: string; tint: "brand" | "danger" }> = {
+  period_upcoming: { icon: "calendar-outline", tint: "brand" },
+  period_start: { icon: "water-outline", tint: "brand" },
+  period_late: { icon: "hourglass-outline", tint: "brand" },
+  phase_tips: { icon: "leaf-outline", tint: "brand" },
+  symptom_heads_up: { icon: "pulse-outline", tint: "brand" },
+  fertile_window: { icon: "flower-outline", tint: "brand" },
   health_alerts: { icon: "medkit-outline", tint: "danger" },
-  daily_log: { icon: "create-outline", tint: "gold" },
+  daily_log: { icon: "create-outline", tint: "brand" },
 };
 
 const TIMES = [
@@ -66,11 +66,7 @@ export default function NotificationSettingsScreen() {
   const { colors, isDark, fonts } = useTheme();
   const { user, updateUser } = useAuth();
   const tints = {
-    rose: { fg: colors.rose, bg: colors.roseLight },
-    lavender: { fg: colors.secondary, bg: colors.secondaryLight },
-    success: { fg: colors.success, bg: colors.successLight },
-    sky: { fg: colors.sky, bg: colors.skyLight },
-    gold: { fg: colors.gold, bg: colors.goldLight },
+    brand: { fg: colors.primaryDark, bg: colors.primaryLight },
     danger: { fg: colors.danger, bg: colors.dangerLight },
   };
   const [prefs, setPrefs] = useState<NotificationPreferences | null>(null);

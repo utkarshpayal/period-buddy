@@ -138,7 +138,7 @@ export function ArticleReader(props: ArticleReaderProps) {
           {categoryLabel ? (
             <Text
               maxFontSizeMultiplier={1.3}
-              style={{ marginTop: 20, color: tone.fg, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body }}
+              style={{ marginTop: 20, color: tone.fg, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}
             >
               {categoryLabel}
             </Text>

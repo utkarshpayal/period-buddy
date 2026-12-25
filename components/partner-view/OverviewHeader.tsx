@@ -1,100 +1,52 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
-import { useTheme } from "../theme";
+import { Text, View } from "react-native";
+import { GreetingHeader } from "../GreetingHeader";
 import { Icon } from "../Icon";
+import { useTheme } from "../theme";
+import { getShadow } from "../ui-tokens";
 
-/** Greeting with avatar, streak pill and notification bell — mirrors the owner home header. */
+const STREAK_WIDTH = 60;
+
+/** The owner Home's header, plus the owner's streak. */
 export function OverviewHeader({
   firstName,
-  subtitle,
+  photo,
   streakCount,
   unreadCount,
+  onOpenProfile,
   onOpenNotifications,
 }: {
   firstName?: string;
-  subtitle: string;
+  photo?: string | null;
   streakCount?: number;
   unreadCount: number;
+  onOpenProfile: () => void;
   onOpenNotifications: () => void;
 }) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
+  const showStreak = typeof streakCount === "number" && streakCount > 0;
   return (
-    <View className="flex-row items-center justify-between px-5 py-4 gap-3">
-      <View className="flex-row items-center gap-2.5 flex-1 min-w-0">
-        <View
-          className="w-[38px] h-[38px] rounded-full items-center justify-center shrink-0"
-          style={{ backgroundColor: colors.primaryLight }}
-        >
-          <Text
-            className="text-sm font-black"
-            style={{ color: colors.primary, fontFamily: fonts.heading }}
-          >
-            {(firstName?.[0] ?? "P").toUpperCase()}
-          </Text>
-        </View>
-        <View className="flex-1 min-w-0">
-          <Text
-            className="text-base font-black"
-            numberOfLines={1}
-            style={{ color: colors.foreground, fontFamily: fonts.heading }}
-          >
-            Hi {firstName || "there"}
-          </Text>
-          <Text
-            numberOfLines={1}
-            style={{ fontSize: 13.5, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}
-          >
-            {subtitle}
-          </Text>
-        </View>
-      </View>
-      <View className="flex-row items-center gap-2 shrink-0">
-        {typeof streakCount === "number" && streakCount > 0 && (
+    <GreetingHeader
+      firstName={firstName}
+      photo={photo}
+      unread={unreadCount > 0}
+      onOpenProfile={onOpenProfile}
+      onOpenNotifications={onOpenNotifications}
+      accessoryWidth={STREAK_WIDTH}
+      accessory={
+        showStreak ? (
           <View
-            className="flex-row items-center px-3 py-2 rounded-full border"
-            style={{ borderColor: colors.border, backgroundColor: colors.surface }}
+            accessible
+            accessibilityLabel={`${streakCount} day streak`}
+            style={{ flexDirection: "row", alignItems: "center", gap: 4, height: 36, paddingHorizontal: 12, borderRadius: 18, backgroundColor: colors.surface, ...getShadow(colors, isDark) }}
           >
-            <Icon set="ion" name="flame" size={13} color={colors.primary} style={{ marginRight: 4 }} />
-            <Text
-              style={{ fontSize: 13.5, fontWeight: "800", color: colors.foreground, fontFamily: fonts.body }}
-            >
+            <Icon set="ion" name="flame" size={14} color={colors.primary} />
+            <Text maxFontSizeMultiplier={1.2} style={{ fontSize: 14, fontWeight: "700", fontVariant: ["tabular-nums"], color: colors.foreground, fontFamily: fonts.body }}>
               {streakCount}
             </Text>
           </View>
-        )}
-        {/* Primary-tinted (stronger once something's unread) so the bell
-            reads as its own control next to the quiet streak pill. */}
-        <TouchableOpacity
-          hitSlop={4}
-          onPress={onOpenNotifications}
-          accessibilityRole="button"
-          accessibilityLabel="Notifications"
-          className="flex-row items-center justify-center w-10 h-10 rounded-full border relative"
-          style={{
-            borderColor: unreadCount > 0 ? colors.primary : colors.border,
-            backgroundColor: unreadCount > 0 ? colors.primaryLight : colors.surface,
-          }}
-        >
-          <Icon set="ion" name="notifications-outline" size={18} color={colors.primary} />
-          {unreadCount > 0 && (
-            <View
-              className="absolute -top-1.5 -right-1.5 rounded-full items-center justify-center border"
-              style={{
-                backgroundColor: colors.danger,
-                borderColor: colors.surface,
-                borderWidth: 1.5,
-                minWidth: 16,
-                height: 16,
-                paddingHorizontal: 3,
-              }}
-            >
-              <Text style={{ color: "#fff", fontSize: 9, fontWeight: "900" }}>
-                {unreadCount}
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
-    </View>
+        ) : null
+      }
+    />
   );
 }

@@ -346,7 +346,7 @@ export default function ConsultationScreen() {
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
 
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <ScreenHeader title="Gynecologist" subtitle="Private video call & chat" />
+        <ScreenHeader title="Talk to a gynaecologist" subtitle="Private video consult and chat" />
 
         <ScrollView
           ref={scrollRef}
@@ -374,11 +374,11 @@ export default function ConsultationScreen() {
                 >
                   <Icon set="feather" name="search" size={16} color={colors.mutedText} />
                   <TextInput
-                    placeholder="Search doctors"
+                    placeholder="Search gynaecologists"
                     placeholderTextColor={colors.mutedText}
                     value={searchQuery}
                     onChangeText={setSearchQuery}
-                    accessibilityLabel="Search specialists"
+                    accessibilityLabel="Search gynaecologists"
                     className="ml-3 flex-1 text-sm outline-none"
                     style={{ color: colors.foreground, fontFamily: fonts.body }}
                   />
@@ -419,7 +419,7 @@ export default function ConsultationScreen() {
 
                 <View className="mt-7 gap-3">
                   <SectionHeader
-                    title={loadingDoctors ? "Loading specialists…" : debouncedQuery ? "Results" : "Our gynecologists"}
+                    title={loadingDoctors ? "Loading gynaecologists…" : debouncedQuery ? "Results" : "Our gynaecologists"}
                     style={{ marginBottom: 0 }}
                   />
                   {loadingDoctors ? (
@@ -432,7 +432,7 @@ export default function ConsultationScreen() {
                     <EmptyState
                       compact
                       icon={loadError.offline ? "wifi-off" : "alert-circle-outline"}
-                      title={loadError.offline ? "You're offline" : "Couldn't load specialists"}
+                      title={loadError.offline ? "You're offline" : "Couldn't load gynaecologists"}
                       message={loadError.message}
                       actionLabel="Retry"
                       onAction={() => load()}
@@ -441,15 +441,15 @@ export default function ConsultationScreen() {
                     <EmptyState
                       compact
                       icon="doctor"
-                      title={debouncedQuery ? "No matches found" : "No specialists available"}
-                      message={debouncedQuery ? "Try a different name or specialty." : "Please check back soon — our specialists will appear here."}
+                      title={debouncedQuery ? "No matches found" : "No gynaecologists available yet"}
+                      message={debouncedQuery ? "Try a different name or specialty." : "Please check back soon."}
                     />
                   ) : (
                     doctors.map((doctor, i) => (
                       <DoctorCard
                         key={doctor._id}
                         doctor={doctor}
-                        index={i}
+
                         selected={slotsOpen && selectedDoctor?._id === doctor._id}
                         existing={findLiveFor(doctor._id)}
                         disabled={booking}
@@ -468,7 +468,7 @@ export default function ConsultationScreen() {
                 icon="calendar-blank-outline"
                 title="No past bookings yet"
                 message="Finished consultations show up here with their chat and prescription."
-                actionLabel="Find a doctor"
+                actionLabel="Find a gynaecologist"
                 onAction={() => setListTab("new")}
               />
             ) : (
@@ -486,9 +486,9 @@ export default function ConsultationScreen() {
             )}
 
             <View className="flex-row items-center justify-center gap-2 mt-8 opacity-75">
-              <Icon set="mci" name="shield-check-outline" size={14} color={colors.mutedText} />
-              <Text className="text-xs font-semibold tracking-wide text-center" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
-                Private consultation chat for sensitive health questions.
+              <Icon set="ion" name="lock-closed-outline" size={14} color={colors.mutedText} />
+              <Text style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
+                Your calls and chats stay private.
               </Text>
             </View>
           </View>
@@ -621,7 +621,7 @@ export default function ConsultationScreen() {
         <ConsultationCheckout
           order={bookingFlow.checkoutOrder}
           hosted={bookingFlow.useHostedCheckout}
-          title={selectedDoctor ? `Consultation with ${selectedDoctor.name}` : "Doctor consultation"}
+          title={selectedDoctor ? `Consultation with ${selectedDoctor.name}` : "Consultation"}
           onVerify={bookingFlow.verifyUpiOnce}
           onUpiOutcome={bookingFlow.handleUpiOutcome}
           onUseOtherMethod={() => bookingFlow.setUseHostedCheckout(true)}

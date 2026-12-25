@@ -8,17 +8,20 @@ import { addDays, DEFAULT_CYCLE_LENGTH } from "../../lib/cycleCalendar";
 import { dateFromDayKey, getDateKey } from "../../lib/format";
 import { AppModalHost } from "../modals/AppModalHost";
 import { MonthCalendar } from "../onboarding/parts";
+import { SectionHeader } from "../ScreenHeader";
 import { useTheme } from "../theme";
+import { getShadow } from "../ui-tokens";
+import { showErrorToast } from "../../lib/toast";
 import { Icon } from "../Icon";
 import { Button } from "../Button";
 import { Chip } from "../Chip";
 
 const TRACKING_GOALS: { id: NonNullable<CycleSettings["trackingGoal"]>; label: string }[] = [
-  { id: "track_period", label: "Track Period" },
-  { id: "avoid_pregnancy", label: "Avoid Pregnancy" },
-  { id: "achieve_pregnancy", label: "Achieve Pregnancy" },
-  { id: "manage_symptoms", label: "Manage Symptoms" },
-  { id: "general_health", label: "General Health" },
+  { id: "track_period", label: "Track my period" },
+  { id: "avoid_pregnancy", label: "Avoid pregnancy" },
+  { id: "achieve_pregnancy", label: "Get pregnant" },
+  { id: "manage_symptoms", label: "Manage symptoms" },
+  { id: "general_health", label: "General health" },
 ];
 
 function formatSettingsDate(value?: string) {
@@ -30,26 +33,13 @@ function formatSettingsDate(value?: string) {
   return getDateKey(parsedDate);
 }
 
-// Rounded, borderless card used to group the Cycle Settings sheet into
-// clearly separated sections (Cycle Information, Last Period, etc).
-function SettingsSectionCard({
-  children,
-  title,
-}: {
-  children: React.ReactNode;
-  title: string;
-}) {
-  const { colors, fonts } = useTheme();
-
+/** A titled white card, like every settings list in the app. `bare` for content that is already a card. */
+function SettingsSection({ children, title, bare }: { children: React.ReactNode; title: string; bare?: boolean }) {
+  const { colors, isDark } = useTheme();
   return (
-    <View className="rounded-3xl p-4" style={{ backgroundColor: colors.input }}>
-      <Text
-        className="mb-3 text-xs font-black uppercase tracking-wide"
-        style={{ color: colors.primary, fontFamily: fonts.body }}
-      >
-        {title}
-      </Text>
-      {children}
+    <View>
+      <SectionHeader title={title} />
+      {bare ? children : <View style={{ borderRadius: 24, borderCurve: "continuous", padding: 16, backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>{children}</View>}
     </View>
   );
 }
@@ -87,7 +77,7 @@ function PillStepper({
   return (
     <View
       className="flex-row items-center rounded-full overflow-hidden"
-      style={{ backgroundColor: colors.surface }}
+      style={{ backgroundColor: colors.surfaceSoft }}
     >
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease"
         activeOpacity={0.8}
@@ -151,23 +141,23 @@ function SettingsToggleRow({
     <View className="flex-row items-center justify-between gap-4">
       <View className="flex-1">
         <Text
-          className="text-xs font-bold"
-          style={{ color: colors.foreground, fontFamily: fonts.body }}
+          style={{ fontSize: 15, fontWeight: "700", color: colors.foreground, fontFamily: fonts.body }}
         >
           {label}
         </Text>
         {description ? (
           <Text
-            className="mt-0.5 text-xs font-semibold leading-4"
-            style={{ color: colors.mutedText, fontFamily: fonts.body }}
+            style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}
           >
             {description}
           </Text>
         ) : null}
       </View>
       <Switch
+        {...({ activeThumbColor: "#FFFFFF" } as object)}
         onValueChange={onValueChange}
-        thumbColor={value ? colors.buttonText : colors.mutedText}
+        thumbColor="#FFFFFF"
+        accessibilityLabel={label}
         trackColor={{ false: colors.border, true: colors.primary }}
         value={value}
       />
@@ -177,23 +167,25 @@ function SettingsToggleRow({
 
 /**
  * The Tracker's Cycle Settings bottom sheet. The form is filled from
- * `settings` each time the sheet opens (not on every refetch, which would
+ * `settings` each time the sheet opens, or when they first load (not on every refetch, which would
  * wipe edits in progress); `onSaved` gets the server's copy.
  */
 export function CycleSettingsSheet({
   visible,
   settings,
+  loading,
   onClose,
   onSaved,
 }: {
   visible: boolean;
   settings: CycleSettings | null;
+  /** The saved settings haven't arrived yet: saving now would replace them with defaults. */
+  loading: boolean;
   onClose: () => void;
   onSaved: (settings: CycleSettings) => void;
 }) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
-  const [settingsError, setSettingsError] = useState("");
   const [settingsSaving, setSettingsSaving] = useState(false);
   const savingRef = useRef(false);
   const [lastPeriodStartDate, setLastPeriodStartDate] = useState(() => getDateKey(new Date()));
@@ -207,36 +199,35 @@ export function CycleSettingsSheet({
   useEffect(() => {
     if (!visible) return;
     const s = settingsRef.current;
-    setSettingsError("");
     setLastPeriodStartDate(formatSettingsDate(s?.lastPeriodStartDate));
     setCycleLengthInput(String(s?.cycleLength ?? DEFAULT_CYCLE_LENGTH));
     setPeriodLengthInput(String(s?.periodLength ?? 5));
     setPregnancyMode(s?.pregnancyMode ?? false);
     setTrackingGoal(s?.trackingGoal ?? "track_period");
-  }, [visible]);
+    // Again once the saved settings arrive, for a sheet opened before them.
+  }, [visible, loading]);
 
   async function save() {
-    if (savingRef.current) return;
+    if (savingRef.current || loading) return;
     const cleanedDate = lastPeriodStartDate.trim();
     const cycleLength = Number.parseInt(cycleLengthInput, 10);
     const periodLength = Number.parseInt(periodLengthInput, 10);
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(cleanedDate)) {
-      setSettingsError("Pick the day your last period started.");
+      showErrorToast("Pick the day your last period started.");
       return;
     }
     if (Number.isNaN(cycleLength) || cycleLength < 20 || cycleLength > 45) {
-      setSettingsError("Cycle length should be between 20 and 45 days.");
+      showErrorToast("Cycle length should be between 20 and 45 days.");
       return;
     }
     if (Number.isNaN(periodLength) || periodLength < 1 || periodLength > 10) {
-      setSettingsError("Period length should be between 1 and 10 days.");
+      showErrorToast("Period length should be between 1 and 10 days.");
       return;
     }
 
     savingRef.current = true;
     setSettingsSaving(true);
-    setSettingsError("");
     try {
       const saved = await cycleApi.saveSettings({
         cycleLength,
@@ -250,7 +241,7 @@ export function CycleSettingsSheet({
       onSaved(saved);
       onClose();
     } catch (error) {
-      setSettingsError(getFriendlyErrorMessage(error));
+      showErrorToast(getFriendlyErrorMessage(error));
     } finally {
       savingRef.current = false;
       setSettingsSaving(false);
@@ -262,7 +253,7 @@ export function CycleSettingsSheet({
       visible={visible}
       onClose={() => onClose()}
       backdropLabel="Close cycle settings"
-      style={{ maxHeight: "88%", backgroundColor: colors.surface, borderWidth: 1 }}
+      style={{ maxHeight: "88%" }}
       overlay={visible ? <AppModalHost inline /> : null}
     >
 
@@ -271,50 +262,23 @@ export function CycleSettingsSheet({
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ padding: 24, paddingBottom: Math.max(insets.bottom, 12) + 20 }}
       >
-        <View className="flex-row items-start justify-between gap-4">
-          <View className="flex-1">
-            <Text
-              className="text-[12px] font-black uppercase tracking-widest"
-              style={{ color: colors.primary, fontFamily: fonts.body }}
-            >
-              Cycle Settings
-            </Text>
-            <Text
-              className="mt-1 text-2xl font-black tracking-tight"
-              style={{
-                color: colors.foreground,
-                fontFamily: fonts.heading,
-              }}
-            >
-              Set your baseline
-            </Text>
-          </View>
-
-          <TouchableOpacity
-            accessibilityLabel="Close cycle settings"
-            onPress={() => onClose()}
-            className="rounded-full border p-2"
-            style={{
-              backgroundColor: colors.input,
-              borderColor: colors.border,
-            }}
-          >
-            <Icon set="feather" name="x" size={16} color={colors.foreground} />
+        <View className="flex-row items-center justify-between" style={{ gap: 12 }}>
+          <Text accessibilityRole="header" style={{ flexShrink: 1, fontSize: 20, lineHeight: 28, fontWeight: "700", letterSpacing: -0.5, color: colors.foreground, fontFamily: fonts.heading }}>
+            Cycle settings
+          </Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close cycle settings" onPress={() => onClose()} hitSlop={12}>
+            <Icon set="ion" name="close" size={22} color={colors.mutedText} />
           </TouchableOpacity>
         </View>
 
-        <View className="mt-6" style={{ gap: 18 }}>
+        <View style={{ marginTop: 20, gap: 24 }}>
           {/* Cycle Information */}
-          <SettingsSectionCard title="Cycle Information">
+          <SettingsSection title="Your cycle">
             <View style={{ gap: 16 }}>
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1">
                   <Text
-                    className="text-xs font-bold"
-                    style={{
-                      color: colors.foreground,
-                      fontFamily: fonts.body,
-                    }}
+                    style={{ fontSize: 15, fontWeight: "700", color: colors.foreground, fontFamily: fonts.body }}
                   >
                     Cycle length
                   </Text>
@@ -331,11 +295,7 @@ export function CycleSettingsSheet({
               <View className="flex-row items-center justify-between gap-3">
                 <View className="flex-1">
                   <Text
-                    className="text-xs font-bold"
-                    style={{
-                      color: colors.foreground,
-                      fontFamily: fonts.body,
-                    }}
+                    style={{ fontSize: 15, fontWeight: "700", color: colors.foreground, fontFamily: fonts.body }}
                   >
                     Period length
                   </Text>
@@ -349,24 +309,21 @@ export function CycleSettingsSheet({
                 />
               </View>
             </View>
-          </SettingsSectionCard>
+          </SettingsSection>
 
           {/* Last Period */}
-          <SettingsSectionCard title="Last period started">
+          <SettingsSection bare title="Last period started">
             <MonthCalendar
               selectedKey={lastPeriodStartDate}
               highlightLength={Number.parseInt(periodLengthInput, 10) || 5}
               minDate={addDays(new Date(), -365)}
               maxDate={new Date()}
-              onSelect={(dateKey) => {
-                setSettingsError("");
-                setLastPeriodStartDate(dateKey);
-              }}
+              onSelect={setLastPeriodStartDate}
             />
-          </SettingsSectionCard>
+          </SettingsSection>
 
           {/* Tracking Goal */}
-          <SettingsSectionCard title="Tracking Goal">
+          <SettingsSection title="Your goal">
             <View className="flex-row flex-wrap gap-2">
               {TRACKING_GOALS.map((goal) => {
                 const isSelected = trackingGoal === goal.id;
@@ -375,10 +332,10 @@ export function CycleSettingsSheet({
                 );
               })}
             </View>
-          </SettingsSectionCard>
+          </SettingsSection>
 
           {/* Notifications */}
-          <SettingsSectionCard title="Notifications">
+          <SettingsSection title="Reminders and pregnancy">
             <View style={{ gap: 16 }}>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -387,8 +344,8 @@ export function CycleSettingsSheet({
                   onClose();
                   router.push("/notification-settings");
                 }}
-                className="flex-row items-center rounded-2xl px-4 py-3.5"
-                style={{ backgroundColor: colors.surface, gap: 12 }}
+                className="flex-row items-center"
+                style={{ gap: 12 }}
               >
                 <Icon set="ion" name="notifications-outline" size={20} color={colors.primary} />
                 <View className="flex-1">
@@ -401,29 +358,15 @@ export function CycleSettingsSheet({
               {/* Pregnancy Mode */}
               <SettingsToggleRow
                 description="Pauses period, fertility and cycle reminders."
-                label="Pregnancy Mode"
+                label="Pregnancy mode"
                 onValueChange={setPregnancyMode}
                 value={pregnancyMode}
               />
             </View>
-          </SettingsSectionCard>
+          </SettingsSection>
         </View>
 
-        {settingsError ? (
-          <View
-            className="mt-5 rounded-2xl px-4 py-3"
-            style={{ backgroundColor: colors.dangerLight }}
-          >
-            <Text
-              className="text-center text-xs font-bold"
-              style={{ color: colors.danger, fontFamily: fonts.body }}
-            >
-              {settingsError}
-            </Text>
-          </View>
-        ) : null}
-
-        <Button label="Save cycle settings" onPress={save} loading={settingsSaving} fullWidth style={{ marginTop: 24 }} />
+        <Button label="Save cycle settings" onPress={save} loading={settingsSaving || loading} fullWidth style={{ marginTop: 24 }} />
       </ScrollView>
     </BottomSheet>
   );

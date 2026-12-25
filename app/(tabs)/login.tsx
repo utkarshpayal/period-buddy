@@ -1,83 +1,41 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import { LinearGradient } from "expo-linear-gradient";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
-  Animated,
-  Linking,
-  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  useWindowDimensions,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-context";
 import {
   AuthDivider,
   AuthField,
   AuthPrimaryButton,
-  AuthTopBar,
+  AuthScreen,
 } from "../../components/auth-ui";
+import { ForgotPasswordSheet } from "../../components/ForgotPasswordSheet";
 import { GoogleSignInButton } from "../../components/GoogleSignInButton";
 import { Loader } from "../../components/Loader";
 import { useTheme } from "../../components/theme";
 import { connectPartnerAndResolveRoute, loginUser } from "../../lib/auth";
 import type { AuthUser } from "../../lib/api";
 import { alert } from "../../lib/alert";
-import { getScreenGradient, getShadow } from "../../components/ui-tokens";
 import { getFriendlyErrorMessage } from "../../lib/api";
-import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
-import { showErrorToast } from "../../lib/toast";
-
-const SUPPORT_EMAIL = "hello@thenura.care";
+import { showErrorToast, showToast } from "../../lib/toast";
 
 export default function Login() {
   const router = useRouter();
   const { partnerCode } = useLocalSearchParams<{ partnerCode?: string }>();
   const { signIn, updateUser } = useAuth();
-  const { colors, isDark, fonts } = useTheme();
-  const { width } = useWindowDimensions();
+  const { colors, fonts } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isGoogleBusy, setIsGoogleBusy] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const passwordRef = useRef<TextInput>(null);
 
-  const cardWidth = Math.min(Math.max(width - 40, 280), 400);
-  const screenGradient = getScreenGradient(colors, isDark) as [string, string, string];
-
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(16)).current;
-
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 380, useNativeDriver: true }),
-      Animated.timing(slideAnim, { toValue: 0, duration: 380, useNativeDriver: true }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
-
-  // The backend has no password-reset endpoint yet, so this must not claim
-  // an email was sent: point to support (who can reset it) or Google sign-in.
-  function handlePasswordReset() {
-    const address = email.trim().toLowerCase();
-    const subject = encodeURIComponent("Password reset");
-    const body = encodeURIComponent(`Please help me reset the password for ${address || "my account"}.`);
-    alert(
-      "Forgot password?",
-      `Email us at ${SUPPORT_EMAIL} from the address you signed up with and we'll help you reset it. If you signed up with Google, use "Continue with Google" instead.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Email support",
-          onPress: () => {
-            Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`).catch(() => {});
-          },
-        },
-      ],
-    );
-  }
 
   // After a successful login (password or Google), finish connecting the
   // pending partner invite code (if any) and route based on the resolved
@@ -113,6 +71,13 @@ export default function Login() {
         getFriendlyErrorMessage(error),
       );
     }
+  }
+
+  function handlePasswordReset(session: { token: string; user: AuthUser }) {
+    setIsResetting(false);
+    setIsGoogleBusy(true);
+    showToast("Password changed.", { variant: "success" });
+    handleGoogleSignInSuccess(session);
   }
 
   async function handleLogin() {
@@ -157,174 +122,124 @@ export default function Login() {
   }
 
   return (
-    <LinearGradient colors={screenGradient} className="flex-1">
-      <StatusBar
-        barStyle={isDark ? "light-content" : "dark-content"}
-        backgroundColor="transparent"
-        translucent
-      />
+    <View style={{ flex: 1 }}>
+      <AuthScreen title="Welcome back" subtitle="Pick up right where you left off.">
+        {/* Card-free field stack */}
+        <View style={{ gap: 14 }}>
+          <AuthField
+            icon="mail-outline"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            onChangeText={setEmail}
+            onSubmitEditing={() => passwordRef.current?.focus()}
+            placeholder="Email address"
+            returnKeyType="next"
+            submitBehavior="submit"
+            textContentType="emailAddress"
+            value={email}
+          />
 
-      <SafeAreaView className="flex-1">
-        <View
-          className="flex-1"
+          <AuthField
+            ref={passwordRef}
+            icon="lock-closed-outline"
+            isPassword
+            onChangeText={setPassword}
+            onSubmitEditing={handleLogin}
+            placeholder="Password"
+            returnKeyType="done"
+            textContentType="password"
+            value={password}
+          />
+        </View>
+
+        <TouchableOpacity
+          className="mt-3 mb-5 self-end"
+          accessibilityRole="button"
+          hitSlop={12}
+          onPress={() => setIsResetting(true)}
         >
-          <AuthTopBar />
-
-          <KeyboardAwareScrollView bottomOffset={24}
-            contentContainerStyle={{
-              alignItems: "center",
-              flexGrow: 1,
-              justifyContent: "center",
-              paddingBottom: 32,
-              paddingHorizontal: 20,
+          <Text
+            style={{
+              fontSize: 13,
+              fontWeight: "700",
+              color: colors.primary,
+              fontFamily: fonts.body,
             }}
-            keyboardDismissMode="on-drag"
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
           >
-            <Animated.View
-              style={{
-                width: cardWidth,
-                opacity: fadeAnim,
-                transform: [{ translateY: slideAnim }],
-              }}
-            >
-              {/* Header */}
-              <View className="items-center mb-8">
-                <Text
-                  className="text-center font-black tracking-tight"
-                  style={{ fontSize: 27, color: colors.foreground, fontFamily: fonts.heading }}
-                >
-                  Welcome back
-                </Text>
-                <Text
-                  className="mt-2 text-center text-sm font-semibold"
-                  style={{ color: colors.mutedText, fontFamily: fonts.body, maxWidth: 280 }}
-                >
-                  Good to see you. Let&apos;s pick up your cycle where you left off.
-                </Text>
-              </View>
+            Forgot password?
+          </Text>
+        </TouchableOpacity>
 
-              {/* Card-free field stack */}
-              <View style={{ gap: 14 }}>
-                <AuthField
-                  icon="mail-outline"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  keyboardType="email-address"
-                  onChangeText={setEmail}
-                  onSubmitEditing={() => passwordRef.current?.focus()}
-                  placeholder="Email address"
-                  returnKeyType="next"
-                  submitBehavior="submit"
-                  textContentType="emailAddress"
-                  value={email}
-                />
+        <View>
+          <AuthPrimaryButton
+            isLoading={isSubmitting}
+            label="Log in"
+            loadingLabel="Logging in..."
+            onPress={handleLogin}
+          />
+        </View>
 
-                <AuthField
-                  ref={passwordRef}
-                  icon="lock-closed-outline"
-                  isPassword
-                  onChangeText={setPassword}
-                  onSubmitEditing={handleLogin}
-                  placeholder="Password"
-                  returnKeyType="done"
-                  textContentType="password"
-                  value={password}
-                />
-              </View>
+        <AuthDivider />
 
-              <TouchableOpacity
-                className="mt-3 mb-5 self-end"
-                onPress={handlePasswordReset}
-              >
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "700",
-                    color: colors.primary,
-                    fontFamily: fonts.body,
-                  }}
-                >
-                  Forgot password?
-                </Text>
-              </TouchableOpacity>
+        <GoogleSignInButton
+          disabled={isSubmitting}
+          onBusyChange={setIsGoogleBusy}
+          onError={showErrorToast}
+          onSuccess={handleGoogleSignInSuccess}
+        />
 
-              <View
+        {/* Bottom Sign Up text */}
+        <View className="flex-row justify-center mt-7">
+          <Text
+            style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}
+          >
+            New to Nura?{" "}
+          </Text>
+          <Link
+            href={{
+              pathname: "/(tabs)/signup",
+              params: partnerCode ? { partnerCode } : undefined,
+            }}
+            asChild
+          >
+            <TouchableOpacity>
+              <Text
                 style={{
-                  borderRadius: 999,
-                  ...getShadow(colors, isDark),
+                  fontSize: 13.5,
+                  fontWeight: "800",
+                  color: colors.primary,
+                  fontFamily: fonts.body,
                 }}
               >
-                <AuthPrimaryButton
-                  isLoading={isSubmitting}
-                  label="Log in"
-                  loadingLabel="Logging in..."
-                  onPress={handleLogin}
-                />
-              </View>
-
-              <AuthDivider />
-
-              <GoogleSignInButton
-                disabled={isSubmitting}
-                onBusyChange={setIsGoogleBusy}
-                onError={showErrorToast}
-                onSuccess={handleGoogleSignInSuccess}
-              />
-
-              {/* Bottom Sign Up text */}
-              <View className="flex-row justify-center mt-7">
-                <Text
-                  style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}
-                >
-                  New here?{" "}
-                </Text>
-                <Link
-                  href={{
-                    pathname: "/(tabs)/signup",
-                    params: partnerCode ? { partnerCode } : undefined,
-                  }}
-                  asChild
-                >
-                  <TouchableOpacity>
-                    <Text
-                      style={{
-                        fontSize: 13.5,
-                        fontWeight: "800",
-                        color: colors.primary,
-                        fontFamily: fonts.body,
-                      }}
-                    >
-                      Sign up
-                    </Text>
-                  </TouchableOpacity>
-                </Link>
-              </View>
-
-              {/* Partner Connect Link */}
-              <Link href="/(tabs)/partner-connect" asChild>
-                <TouchableOpacity
-                  className="mt-4 flex-row justify-center items-center"
-                  accessibilityRole="link"
-                  hitSlop={{ top: 12, bottom: 12 }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      fontWeight: "700",
-                      color: colors.mutedText,
-                      fontFamily: fonts.body,
-                    }}
-                  >
-                    Joining a partner? Use your invite code
-                  </Text>
-                </TouchableOpacity>
-              </Link>
-            </Animated.View>
-          </KeyboardAwareScrollView>
+                Sign up
+              </Text>
+            </TouchableOpacity>
+          </Link>
         </View>
-      </SafeAreaView>
+
+        {/* Partner Connect Link */}
+        <Link href="/(tabs)/partner-connect" asChild>
+          <TouchableOpacity
+            className="mt-4 flex-row justify-center items-center"
+            accessibilityRole="link"
+            hitSlop={{ top: 12, bottom: 12 }}
+          >
+            <Text
+              style={{
+                fontSize: 13,
+                fontWeight: "700",
+                color: colors.mutedText,
+                fontFamily: fonts.body,
+              }}
+            >
+              Joining a partner? Use your invite code
+            </Text>
+          </TouchableOpacity>
+        </Link>
+      </AuthScreen>
+
+      <ForgotPasswordSheet visible={isResetting} initialEmail={email} onClose={() => setIsResetting(false)} onDone={handlePasswordReset} />
 
       {/* While credentials are verified and the partner role is resolved,
           cover the form with the branded loader instead of leaving the
@@ -336,6 +251,6 @@ export default function Login() {
           <Loader fullscreen label="Signing you in…" />
         </View>
       ) : null}
-    </LinearGradient>
+    </View>
   );
 }

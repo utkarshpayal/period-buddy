@@ -17,7 +17,6 @@ import { Button } from "../Button";
  */
 export const DoctorCard = memo(function DoctorCard({
   doctor,
-  index,
   selected,
   existing,
   disabled,
@@ -27,7 +26,6 @@ export const DoctorCard = memo(function DoctorCard({
 }: {
   doctor: Doctor;
   /** Position in the list, for the rotating avatar colour. */
-  index: number;
   selected: boolean;
   /** The user's live booking with this doctor, if any. */
   existing: Consultation | undefined;
@@ -37,8 +35,6 @@ export const DoctorCard = memo(function DoctorCard({
   onOpenChat: (consultation: Consultation) => void;
 }) {
   const { colors, isDark, fonts } = useTheme();
-  const avatarBgOptions = [colors.primaryLight, colors.accentLight, colors.warningLight];
-  const avatarTextOptions = [colors.primary, colors.foreground, colors.foreground];
   const fee = formatINR(doctor.pricePerSession);
   const name = getDoctorDisplayName(doctor);
   const experience = experienceLabel(doctor);
@@ -50,7 +46,7 @@ export const DoctorCard = memo(function DoctorCard({
     <View
       style={{
         backgroundColor: colors.surface,
-        borderRadius: 22, borderCurve: "continuous",
+        borderRadius: 24, borderCurve: "continuous",
         borderWidth: 1.5,
         borderColor: selected ? colors.primary : "transparent",
         ...getShadow(colors, isDark),
@@ -68,8 +64,8 @@ export const DoctorCard = memo(function DoctorCard({
           name={name}
           uri={doctor.avatarUrl}
           size={60}
-          backgroundColor={avatarBgOptions[index % avatarBgOptions.length]}
-          textColor={avatarTextOptions[index % avatarTextOptions.length]}
+          backgroundColor={colors.primaryLight}
+          textColor={colors.primaryDark}
           fontFamily={fonts.heading}
         />
         <View className="flex-1" style={{ minWidth: 0, gap: 2 }}>
@@ -77,8 +73,17 @@ export const DoctorCard = memo(function DoctorCard({
             {name}
           </Text>
           <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body }}>
-            {doctor.specialty}
+            {/* Qualifications up front: people won't pay without knowing who they'll see. */}
+            {[doctor.specialty, doctor.education?.filter(Boolean).slice(0, 2).join(", ")].filter(Boolean).join(" · ")}
           </Text>
+          {doctor.licenses?.length ? (
+            <View className="flex-row items-center" style={{ gap: 5, marginTop: 4 }}>
+              <Icon set="ion" name="shield-checkmark-outline" size={13} color={colors.success} />
+              <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
+                Reg. {doctor.licenses[0]}
+              </Text>
+            </View>
+          ) : null}
           {/* Rating (or New) and experience as small pills, then languages. */}
           <View className="flex-row flex-wrap items-center" style={{ gap: 6, marginTop: 6 }}>
             {doctor.ratingCount ? (
@@ -126,6 +131,8 @@ export const DoctorCard = memo(function DoctorCard({
           label={existing ? "Open chat" : "Available slots"}
           icon={existing ? "chatbubble-outline" : "calendar-outline"}
           size="md"
+          // Tonal: a whole list of solid buttons would all shout at once.
+          variant="tonal"
           onPress={() => (existing ? onOpenChat(existing) : onSeeTimes(doctor))}
           disabled={actionDisabled}
           accessibilityLabel={existing ? `Chat with ${name}` : fee ? `See available slots for ${name}` : `${name} isn't bookable yet`}

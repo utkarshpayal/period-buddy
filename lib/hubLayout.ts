@@ -34,12 +34,13 @@ export const HUB_SECTIONS: Record<HubPlacementKey, SectionDef[]> = {
   ],
   wellness_hub: [
     { id: "concerns", title: null, style: "list", keys: ["healthConcerns"] },
-    { id: "support", title: "More support", style: "list", keys: ["hygiene", "sexualWellbeing", "checkinCall"] },
+    { id: "support", title: "More support", style: "list", keys: ["hygiene", "sexualWellbeing", "checkinCall", "schemes"] },
   ],
   explore_hub: [
-    { id: "grow", title: "Grow", style: "tiles", keys: ["forest", "habits"] },
     { id: "learn", title: "Learn", style: "tiles", keys: ["blogs", "videos"] },
-    { id: "connect", title: "Connect", style: "list", keys: ["partnerSync", "buddyNomination"] },
+    { id: "connect", title: "People", style: "list", keys: ["community", "partnerSync", "buddyNomination"] },
+    { id: "grow", title: "Habits & games", style: "tiles", keys: ["forest", "habits"] },
+    { id: "fun", title: "Just for fun", style: "tiles", keys: ["wrapped", "cycleEra", "badges", "circles"] },
   ],
 };
 
@@ -76,3 +77,7 @@ export function arrangeHub(placement: HubPlacementKey, tiles: HubTile[]): { hero
   }
   return { hero, sections };
 }
+
+/** The consultation's own name is too long for a small card. */
+export const shortTitles = (tiles: HubTile[]): HubTile[] =>
+  tiles.map((t) => (t.key === "consultation" && t.title === "Talk to a gynaecologist" ? { ...t, title: "Talk to a doctor" } : t));

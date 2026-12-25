@@ -1,26 +1,22 @@
-import { requestRecordingPermissionsAsync } from "expo-audio";
 import { Tabs, useRouter } from "expo-router";
 import React, { useEffect } from "react";
 import { StyleSheet, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../../../components/auth-context";
 import { useTheme } from "../../../components/theme";
-import { CenterAvatarTabIcon, TabBarItem } from "../../../components/TabBarItem";
-import { showPermissionModal } from "../../../lib/modal-host";
+import { TabBarItem } from "../../../components/TabBarItem";
 import { PartnerViewStateProvider } from "../../../components/partner-view-state";
 
 // Mirrors app/(app)/(dashboard)/_layout.tsx's floating tab bar 1:1 (same
-// sizes, colors, center-avatar treatment) so the partner view reads as the
+// sizes, colors) so the partner view reads as the
 // same app, not a stripped-down mode — just with tabs relevant to a
 // read-only viewer instead of the account owner's own tracking tools.
 
 type PartnerTab = {
   name: string;
   label: string;
-  iconFocused?: string;
-  iconUnfocused?: string;
-  /** The raised voice-assistant avatar instead of an icon. */
-  center?: boolean;
+  iconFocused: string;
+  iconUnfocused: string;
 };
 
 // Route names here are deliberately distinct from the owner dashboard's tab
@@ -34,7 +30,6 @@ type PartnerTab = {
 const PARTNER_TABS: PartnerTab[] = [
   { name: "overview", label: "Home", iconFocused: "home", iconUnfocused: "home-outline" },
   { name: "chat", label: "Chat", iconFocused: "chatbubble", iconUnfocused: "chatbubble-outline" },
-  { name: "voice", label: "AI Chat", center: true },
   { name: "forum", label: "Community", iconFocused: "people", iconUnfocused: "people-outline" },
   { name: "account", label: "Profile", iconFocused: "person", iconUnfocused: "person-outline" },
 ];
@@ -80,17 +75,17 @@ export default function PartnerViewLayout() {
             paddingBottom: Math.max(insets.bottom, 12),
             paddingTop: 12,
             backgroundColor: colors.surface,
-            borderTopLeftRadius: 26,
-            borderTopRightRadius: 26,
+            borderTopLeftRadius: 24,
+            borderTopRightRadius: 24,
             // A hairline edges the bar; in dark mode it is all that lifts it off the page.
             borderTopWidth: StyleSheet.hairlineWidth,
             borderColor: colors.border,
             overflow: "visible",
-            elevation: 22,
+            elevation: 8,
             shadowColor: isDark ? "#000000" : colors.shadow,
-            shadowOffset: { width: 0, height: -6 },
-            shadowOpacity: isDark ? 0.45 : 0.08,
-            shadowRadius: 20,
+            shadowOffset: { width: 0, height: -2 },
+            shadowOpacity: isDark ? 0.3 : 0.04,
+            shadowRadius: 10,
           },
           tabBarItemStyle: { height: 48 },
         }}
@@ -99,57 +94,28 @@ export default function PartnerViewLayout() {
           <Tabs.Screen
             key={tab.name}
             name={tab.name}
-            listeners={{
-              tabPress: (e) => {
-                if (tab.name === "voice") {
-                  // Same mic-permission gate as the owner dashboard — voice
-                  // chat is useless (and can crash natively on Android)
-                  // without it, so check before navigating instead of
-                  // letting the screen open and fail silently.
-                  e.preventDefault();
-                  requestRecordingPermissionsAsync()
-                    .then(({ granted }) => {
-                      if (granted) {
-                        router.push({ pathname: "/(app)/qa", params: { voiceMode: "1" } });
-                      } else {
-                        showPermissionModal({
-                          title: "Microphone access needed",
-                          message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                          icon: "mic-outline",
-                        });
-                      }
-                    })
-                    .catch(() => {
-                      showPermissionModal({
-                        title: "Microphone access needed",
-                        message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                        icon: "mic-outline",
-                      });
-                    });
-                }
-              },
-            }}
             options={{
               tabBarButton: (props) => {
+                // No href: on web a link's own click reloads the whole page.
                 const cleanProps = Object.fromEntries(
-                  Object.entries(props).filter(([, value]) => value !== null)
+                  Object.entries(props).filter(([key, value]) => value !== null && key !== "href")
                 );
                 return <TouchableOpacity {...cleanProps} activeOpacity={0.9} style={styles.tabButton} />;
               },
               tabBarIcon: ({ focused }) =>
-                tab.center ? (
-                  <CenterAvatarTabIcon />
-                ) : (
-                  <TabBarItem
-                    focused={focused}
-                    iconFocused={tab.iconFocused as string}
-                    iconUnfocused={tab.iconUnfocused as string}
-                    label={tab.label}
-                  />
-                ),
+                (
+                <TabBarItem
+                  focused={focused}
+                  iconFocused={tab.iconFocused}
+                  iconUnfocused={tab.iconUnfocused}
+                  label={tab.label}
+                />
+              ),
             }}
           />
         ))}
+        {/* Still a route (old links), just not a tab: Nura is in the corner (VoiceLauncher). */}
+        <Tabs.Screen name="voice" options={{ href: null }} />
       </Tabs>
     </PartnerViewStateProvider>
   );

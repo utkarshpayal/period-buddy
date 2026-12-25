@@ -397,7 +397,7 @@ The UPI "waiting for approval" step is a bare spinner + one line of text for
 up to 120s with no progress indication (elapsed/remaining time, or at least
 an animated state change), and `purchasingKey`'s inline `ActivityIndicator`
 on the Buy button is the only feedback while the order is created. **Fix:**
-use the app's branded `Loader` (bear mascot) instead of a bare spinner for
+use the app's branded `Loader` instead of a bare spinner for
 the UPI wait step, and show a lightweight countdown or step indicator
 ("Waiting for your bank... this can take up to 2 minutes").
 

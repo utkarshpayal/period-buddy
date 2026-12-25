@@ -1,25 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import React, { useRef, useState } from "react";
+import { View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ApiError, getFriendlyErrorMessage } from "../lib/api";
 import { resendOtp, verifyOtp } from "../lib/auth";
-import { useTheme } from "./theme";
-import { AppLockCover } from "./AppLockScreen";
-import { getFriendlyErrorMessage } from "../lib/api";
-import { Icon } from "./Icon";
+import { showErrorToast, showToast } from "../lib/toast";
+import { BottomSheet } from "./BottomSheet";
 import { Button } from "./Button";
-import { showErrorToast } from "../lib/toast";
-import { ToastHost } from "./ToastHost";
-
-const OTP_LENGTH = 6;
-const OTP_VALIDITY_SECONDS = 10 * 60; // 10 minutes, mirrors backend OTP_EXPIRY_MINUTES
-const RESEND_COOLDOWN_SECONDS = 30;
+import { CodeInput, OTP_LENGTH, ResendCode, StepHeading } from "./OtpParts";
 
 type OtpModalProps = {
   email: string;
@@ -28,238 +15,73 @@ type OtpModalProps = {
   visible: boolean;
 };
 
-function formatTime(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+/** Signup's "check your email" sheet. The code is checked as soon as the sixth digit is in. */
+export function OtpModal({ email, onClose, onVerified, visible }: OtpModalProps) {
+  const insets = useSafeAreaInsets();
+  const [verifying, setVerifying] = useState(false);
+  return (
+    <BottomSheet visible={visible} onClose={() => (verifying ? undefined : onClose())} animateOutBeforeClose={false} avoidKeyboard>
+      <View style={{ paddingHorizontal: 24, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 4 }}>
+        {/* Mounted per opening, so the boxes and the resend wait start afresh. */}
+        {visible ? <OtpForm email={email} onClose={onClose} onVerified={onVerified} verifying={verifying} setVerifying={setVerifying} /> : <View style={{ height: 300 }} />}
+      </View>
+    </BottomSheet>
+  );
 }
 
-/** Whole seconds from now until `deadline` (ms), never negative. */
-const secondsUntil = (deadline: number) => Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+function OtpForm({
+  email,
+  onClose,
+  onVerified,
+  verifying,
+  setVerifying,
+}: Omit<OtpModalProps, "visible"> & { verifying: boolean; setVerifying: (value: boolean) => void }) {
+  const [code, setCode] = useState("");
+  const [errorKey, setErrorKey] = useState(0);
+  // A ref, so the last digit and a tap on the button verify once.
+  const busy = useRef(false);
 
-export function OtpModal({ email, onClose, onVerified, visible }: OtpModalProps) {
-  const { colors, fonts } = useTheme();
-  const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(""));
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [isResending, setIsResending] = useState(false);
-  // Deadlines, not counters: JS timers stop while the app is in the
-  // background (the user checking their mail), so a decrementing count would
-  // still show a code as valid after the server has expired it.
-  const [expiresAt, setExpiresAt] = useState(() => Date.now() + OTP_VALIDITY_SECONDS * 1000);
-  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
-  const [, setTick] = useState(0);
-  const secondsLeft = secondsUntil(expiresAt);
-  const resendCooldown = secondsUntil(resendAt);
-  const inputRefs = useRef<(TextInput | null)[]>([]);
-  // A ref, so a double tap (or the last digit's submit) verifies once.
-  const verifyingRef = useRef(false);
-
-  const restartTimers = () => {
-    setExpiresAt(Date.now() + OTP_VALIDITY_SECONDS * 1000);
-    setResendAt(Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
+  const verify = async (value: string) => {
+    if (busy.current) return;
+    if (value.length !== OTP_LENGTH) return showErrorToast("Enter the full 6-digit code.");
+    busy.current = true;
+    setVerifying(true);
+    try {
+      const { token, data } = await verifyOtp({ email, otp: value });
+      if (!token || !data) throw new Error("Something went wrong. Please try again.");
+      onVerified({ token, user: data });
+    } catch (error) {
+      showErrorToast(getFriendlyErrorMessage(error));
+      // A wrong code clears the boxes; a dropped connection keeps it to try again.
+      if (error instanceof ApiError && error.status === 400) {
+        setCode("");
+        setErrorKey((n) => n + 1);
+      }
+    } finally {
+      busy.current = false;
+      setVerifying(false);
+    }
   };
 
-  useEffect(() => {
-    if (!visible) return;
-    setDigits(Array(OTP_LENGTH).fill(""));
-    restartTimers();
-  }, [visible]);
-
-  useEffect(() => {
-    if (!visible) return;
-    const interval = setInterval(() => setTick((t) => t + 1), 1000);
-    return () => clearInterval(interval);
-  }, [visible]);
-
-  const isExpired = secondsLeft <= 0;
-
-  function handleChangeDigit(text: string, index: number) {
-    const clean = text.replace(/[^0-9]/g, "");
-
-    if (clean.length > 1) {
-      // Handles pasting the full code into one box.
-      const pasted = clean.slice(0, OTP_LENGTH).split("");
-      const next = Array(OTP_LENGTH).fill("");
-      pasted.forEach((digit, i) => {
-        next[i] = digit;
-      });
-      setDigits(next);
-      const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1);
-      inputRefs.current[focusIndex]?.focus();
-      return;
-    }
-
-    setDigits((prev) => {
-      const next = [...prev];
-      next[index] = clean;
-      return next;
-    });
-
-    if (clean && index < OTP_LENGTH - 1) {
-      inputRefs.current[index + 1]?.focus();
-    }
-  }
-
-  function handleKeyPress(key: string, index: number) {
-    if (key === "Backspace" && !digits[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-    }
-  }
-
-  async function handleVerify() {
-    if (verifyingRef.current) return;
-    const code = digits.join("");
-    if (code.length !== OTP_LENGTH) {
-      showErrorToast("Enter the full 6-digit code.");
-      return;
-    }
-    if (isExpired) {
-      showErrorToast("This code has expired. Request a new one.");
-      return;
-    }
-
-    verifyingRef.current = true;
+  const resend = async () => {
     try {
-      setIsVerifying(true);
-      const response = await verifyOtp({ email, otp: code });
-      if (!response.token || !response.data) {
-        showErrorToast("Verification succeeded but no session was returned.");
-        return;
-      }
-      onVerified({ token: response.token, user: response.data });
-    } catch (error) {
-      showErrorToast(
-        getFriendlyErrorMessage(error),
-      );
-    } finally {
-      verifyingRef.current = false;
-      setIsVerifying(false);
-    }
-  }
-
-  async function handleResend() {
-    if (resendCooldown > 0 || isResending) return;
-
-    try {
-      setIsResending(true);
       await resendOtp({ email });
-      setDigits(Array(OTP_LENGTH).fill(""));
-      restartTimers();
-      inputRefs.current[0]?.focus();
+      setCode("");
+      showToast("New code sent.", { variant: "success" });
+      return true;
     } catch (error) {
-      showErrorToast(
-        getFriendlyErrorMessage(error),
-      );
-    } finally {
-      setIsResending(false);
+      showErrorToast(getFriendlyErrorMessage(error));
+      return false;
     }
-  }
+  };
 
   return (
-    <Modal animationType="fade" transparent visible={visible} onRequestClose={onClose}>
-      {/* Lifts the card above the keyboard so Verify stays reachable on small phones. */}
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        className="flex-1 items-center justify-center px-6"
-        style={{ backgroundColor: colors.overlay }}
-      >
-        <View
-          className="w-full rounded-[28px] border p-6"
-          style={{
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            maxWidth: 380,
-          }}
-        >
-          <View className="flex-row items-start justify-between mb-2">
-            <View className="flex-1 pr-2">
-              <Text
-                className="text-xl font-black"
-                style={{ color: colors.foreground, fontFamily: fonts.heading }}
-              >
-                Verify your email
-              </Text>
-              <Text
-                className="mt-1 text-xs font-semibold"
-                style={{ color: colors.mutedText, fontFamily: fonts.body }}
-              >
-                We sent a 6-digit code to{"\n"}
-                <Text style={{ color: colors.foreground }}>{email}</Text>
-              </Text>
-            </View>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={10} className="p-1">
-              <Icon set="ion" name="close" size={20} color={colors.mutedText} />
-            </TouchableOpacity>
-          </View>
-
-          <View className="flex-row justify-between mt-6 mb-2">
-            {digits.map((digit, index) => (
-              <TextInput
-                key={index}
-                ref={(ref) => {
-                  inputRefs.current[index] = ref;
-                }}
-                accessibilityLabel={`Code digit ${index + 1} of ${digits.length}`}
-                // Lets iOS offer the code from Mail/Messages above the keyboard.
-                textContentType={index === 0 ? "oneTimeCode" : undefined}
-                autoComplete={index === 0 ? "one-time-code" : "off"}
-                keyboardType="number-pad"
-                maxLength={OTP_LENGTH}
-                onChangeText={(text) => handleChangeDigit(text, index)}
-                onKeyPress={({ nativeEvent }) => handleKeyPress(nativeEvent.key, index)}
-                value={digit}
-                className="text-center text-lg font-black rounded-2xl border"
-                style={{
-                  width: 46,
-                  height: 54,
-                  backgroundColor: colors.input,
-                  borderColor: digit ? colors.primary : colors.border,
-                  borderWidth: digit ? 1.5 : 1,
-                  color: colors.foreground,
-                  fontFamily: fonts.mono,
-                }}
-              />
-            ))}
-          </View>
-
-          <Text
-            className="text-center text-xs font-bold mt-3"
-            style={{ color: isExpired ? colors.danger : colors.mutedText, fontFamily: fonts.mono }}
-          >
-            {isExpired ? "Code expired" : `Expires in ${formatTime(secondsLeft)}`}
-          </Text>
-
-
-          <Button label="Verify & continue" onPress={handleVerify} loading={isVerifying} fullWidth style={{ marginTop: 20 }} />
-
-          <View className="flex-row justify-center items-center mt-5 gap-1">
-            <Text
-              className="text-xs font-semibold"
-              style={{ color: colors.mutedText, fontFamily: fonts.body }}
-            >
-              Didn&apos;t get the code?
-            </Text>
-            <TouchableOpacity onPress={handleResend} disabled={resendCooldown > 0 || isResending}>
-              <Text
-                className="text-xs font-black"
-                style={{
-                  color: resendCooldown > 0 ? colors.mutedText : colors.primary,
-                  fontFamily: fonts.body,
-                }}
-              >
-                {isResending
-                  ? " Sending..."
-                  : resendCooldown > 0
-                    ? ` Resend in ${resendCooldown}s`
-                    : " Resend code"}
-              </Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-      <AppLockCover />
-      {/* Errors show as a toast over this Modal (the root host draws behind it). */}
-      <ToastHost />
-    </Modal>
+    <View style={{ gap: 18 }}>
+      <StepHeading title="Check your email" body="We sent a 6-digit code to:" email={email} />
+      <CodeInput value={code} onChange={setCode} onComplete={verify} errorKey={errorKey} disabled={verifying} />
+      <Button label="Verify & continue" onPress={() => verify(code)} loading={verifying} fullWidth />
+      <ResendCode onResend={resend} disabled={verifying} />
+      <Button label="Use a different email" variant="ghost" size="md" onPress={onClose} disabled={verifying} />
+    </View>
   );
 }

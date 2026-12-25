@@ -39,6 +39,8 @@ export function ListRow({
   onPress,
   accessibilityLabel,
   trailing = "chevron",
+  value,
+  right,
   dim = 1,
   titleAccessory,
   iconAccessory,
@@ -48,8 +50,13 @@ export function ListRow({
   iconBg: string;
   title: string;
   description?: string;
-  onPress: () => void;
+  /** Leave out for a row that only holds a control (`right`). */
+  onPress?: () => void;
   accessibilityLabel?: string;
+  /** The current setting, before the chevron ("On", "Off"). */
+  value?: string;
+  /** A switch or other control instead of the chevron. */
+  right?: React.ReactNode;
   /** "external" for something that leaves the app, "none" for a row that leads nowhere yet. */
   trailing?: "chevron" | "external" | "none";
   /** Opacity for the icon and text (a Coming soon row is dimmed). */
@@ -64,8 +71,11 @@ export function ListRow({
     <TouchableOpacity
       activeOpacity={0.7}
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? title}
+      disabled={!onPress}
+      // A row that only holds a control isn't one element, so the control stays reachable.
+      accessible={onPress ? undefined : false}
+      accessibilityRole={onPress ? "button" : undefined}
+      accessibilityLabel={onPress ? accessibilityLabel ?? (value ? `${title}, ${value}` : title) : undefined}
       style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, paddingHorizontal: 16, gap: 14 }}
     >
       <View style={{ width: 42, height: 42, borderRadius: 14, backgroundColor: iconBg, alignItems: "center", justifyContent: "center", borderCurve: "continuous" }}>
@@ -85,7 +95,7 @@ export function ListRow({
         </View>
         {description ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={3}
             maxFontSizeMultiplier={1.4}
             style={{ fontSize: 13, lineHeight: 18, color: colors.mutedText, fontFamily: fonts.body, opacity: dim }}
           >
@@ -93,7 +103,13 @@ export function ListRow({
           </Text>
         ) : null}
       </View>
-      {trailing === "none" ? null : (
+      {value ? (
+        <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: colors.mutedText, fontFamily: fonts.body, marginRight: -6 }}>
+          {value}
+        </Text>
+      ) : null}
+      {right}
+      {right || trailing === "none" ? null : (
         <Icon set="ion"
           name={trailing === "external" ? "open-outline" : "chevron-forward"}
           size={17}

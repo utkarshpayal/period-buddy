@@ -60,7 +60,7 @@ export default function SymptomReportScreen() {
   );
   const flowMain = mainFlow(report.flow);
   const flowRamp = isDark ? FLOW_RAMP_DARK : FLOW_RAMP_LIGHT;
-  const card = { backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous" as const, borderWidth: 1, borderColor: colors.border, padding: 16, marginBottom: 14, ...getShadow(colors, isDark) };
+  const card = { backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous" as const, padding: 16, marginBottom: 14, ...getShadow(colors, isDark) };
   const titleStyle = { fontSize: 17, fontWeight: "800" as const, color: colors.text, fontFamily: fonts.heading };
   const sentence = { fontSize: 14.5, lineHeight: 21, color: colors.text, fontFamily: fonts.body, marginTop: 6, marginBottom: 14 };
 

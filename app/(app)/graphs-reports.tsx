@@ -10,6 +10,8 @@ import { TrendLine } from "../../components/charts/TrendLine";
 import { Icon } from "../../components/Icon";
 import { LoadingErrorState } from "../../components/LoadingErrorState";
 import { ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
+import { ListGroup, ListRow } from "../../components/ListGroup";
+import { logFocusRoute } from "../../lib/logFocus";
 import { SegmentedControl } from "../../components/SegmentedControl";
 import { SkeletonCard } from "../../components/Skeleton";
 import { useTheme } from "../../components/theme";
@@ -100,7 +102,7 @@ function ReportRow({
         alignItems: "center",
         gap: 14,
         padding: 16,
-        borderRadius: 20, borderCurve: "continuous",
+        borderRadius: 24, borderCurve: "continuous",
         backgroundColor: colors.surface,
         marginBottom: 12,
         ...getShadow(colors, isDark),
@@ -170,6 +172,12 @@ export default function GraphsAndReportsScreen() {
   const water = summarize(series.water);
   const sleep = summarize(series.sleep);
   const rangeLabel = `last ${days} days`;
+  const missing = [
+    { focus: "weight" as const, title: "Weight", icon: "barbell-outline" as const, has: weight },
+    { focus: "weight" as const, title: "Basal body temperature", icon: "thermometer-outline" as const, has: temp },
+    { focus: "water" as const, title: "Water", icon: "water-outline" as const, has: water },
+    { focus: "sleep" as const, title: "Sleep", icon: "moon-outline" as const, has: sleep },
+  ].filter((m) => !m.has);
 
   return (
     <>
@@ -228,6 +236,7 @@ export default function GraphsAndReportsScreen() {
                 ) : null}
               </ChartCard>
 
+              {weight ? (
               <ChartCard
                 title="Weight"
                 color={chartColor("weight", isDark)}
@@ -241,7 +250,9 @@ export default function GraphsAndReportsScreen() {
                   <TrendLine title="Weight" points={series.weight} color={chartColor("weight", isDark)} unit="kg" minSpan={2} />
                 ) : null}
               </ChartCard>
+              ) : null}
 
+              {temp ? (
               <ChartCard
                 title="Basal body temperature"
                 color={chartColor("temperature", isDark)}
@@ -255,7 +266,9 @@ export default function GraphsAndReportsScreen() {
                   <TrendLine title="Temperature" points={series.temperature} color={chartColor("temperature", isDark)} unit="°C" decimals={2} minSpan={0.6} />
                 ) : null}
               </ChartCard>
+              ) : null}
 
+              {water ? (
               <ChartCard
                 title="Water"
                 color={chartColor("water", isDark)}
@@ -275,7 +288,9 @@ export default function GraphsAndReportsScreen() {
                   />
                 ) : null}
               </ChartCard>
+              ) : null}
 
+              {sleep ? (
               <ChartCard
                 title="Sleep"
                 color={chartColor("sleep", isDark)}
@@ -296,6 +311,26 @@ export default function GraphsAndReportsScreen() {
                   />
                 ) : null}
               </ChartCard>
+              ) : null}
+
+              {/* Nothing logged: one short list instead of a row of empty charts. */}
+              {missing.length ? (
+                <>
+                  <SectionHeader title="Not logged yet" subtitle={"Tap one to add today's."} style={{ marginTop: 14 }} />
+                  <ListGroup>
+                    {missing.map((m) => (
+                      <ListRow
+                        key={m.title}
+                        icon={m.icon}
+                        iconColor={colors.primary}
+                        iconBg={colors.primaryLight}
+                        title={m.title}
+                        onPress={() => router.push(logFocusRoute(m.focus) as never)}
+                      />
+                    ))}
+                  </ListGroup>
+                </>
+              ) : null}
 
               <SectionHeader title="Reports" style={{ marginTop: 14, marginBottom: 12 }} />
               <ReportRow

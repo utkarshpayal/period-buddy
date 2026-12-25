@@ -1,30 +1,27 @@
 import { Tabs, useRouter } from "expo-router";
-import React, { useCallback, useRef, useState, useEffect } from "react";
+import React, { useRef, useEffect } from "react";
 import { StyleSheet, TouchableOpacity } from "react-native";
-import { requestRecordingPermissionsAsync } from "expo-audio";
 import { useTheme } from "../../../components/theme";
 import { genZLabel, useGenZMode } from "../../../components/genz-mode";
-import { CenterAvatarTabIcon, TabBarItem } from "../../../components/TabBarItem";
+import { TabBarItem } from "../../../components/TabBarItem";
 
 import { useAuth } from "../../../components/auth-context";
 import { OnboardingFlow, type OnboardingValues } from "../../../components/onboarding/OnboardingFlow";
 import { submitCycleSettings, submitOnboarding, type AuthUser } from "../../../lib/auth";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { showPermissionModal } from "../../../lib/modal-host";
-import { useRealtimeSocket, type RealtimeMessage } from "../../../hooks/useRealtimeSocket";
 import { authApi } from "../../../lib/api";
+import { guardRoute } from "../../../lib/launchGuard";
 
 
 
 type DashboardTab = {
   name: string;
   label: string;
-  iconFocused?: string;
-  iconUnfocused?: string;
-  /** The raised voice-assistant avatar instead of an icon. */
-  center?: boolean;
+  iconFocused: string;
+  iconUnfocused: string;
 };
 
+// Her own health first (today, tracking, care), then other people, then account.
 const DASHBOARD_TABS: DashboardTab[] = [
   {
     name: "home",
@@ -39,9 +36,10 @@ const DASHBOARD_TABS: DashboardTab[] = [
     iconUnfocused: "calendar-outline",
   },
   {
-    name: "ai-chat",
-    label: "AI Chat",
-    center: true,
+    name: "care",
+    label: "Care",
+    iconFocused: "medkit",
+    iconUnfocused: "medkit-outline",
   },
   {
     name: "community",
@@ -71,7 +69,6 @@ export default function DashboardLayout() {
   const { token, user, signIn, updateUser } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const [unreadCommunity, setUnreadCommunity] = useState(false);
 
   // Auth guard: if there's no session (never logged in, logged out, or the
   // session was cleared after a 401 from an expired/invalid token) bounce
@@ -83,22 +80,6 @@ export default function DashboardLayout() {
       router.replace("/(app)/(partner-view)/overview");
     }
   }, [token, user?.partnerRole, router]);
-
-  const userId = user?._id;
-  useRealtimeSocket({
-    enabled: Boolean(token && userId),
-    onMessage: useCallback(
-      (data: RealtimeMessage) => {
-        if (data.type === "community_notification" && data.senderId !== userId) {
-          setUnreadCommunity(true);
-        }
-      },
-      [userId],
-    ),
-    // Personal room for comment/like notifications on our posts, plus the
-    // general community room for new-post notifications.
-    rooms: token && userId ? [`user_${userId}`, "community"] : [],
-  });
 
   // The local flag can be stale: setup may have been finished on another
   // device, or the app closed after the answers saved but before the finish
@@ -183,9 +164,7 @@ export default function DashboardLayout() {
         headerShown: false,
         tabBarShowLabel: false,
         // Soft & airy: a full-width bar with a generous rounded top (like a
-        // raised bottom sheet) and a soft upward shadow — roomier and more
-        // premium than a flat strip, without the cramped feel of a fully
-        // detached pill around the protruding center avatar.
+        // raised bottom sheet) and a soft upward shadow.
         tabBarStyle: {
           position: "absolute",
           left: 0,
@@ -195,18 +174,18 @@ export default function DashboardLayout() {
           paddingBottom: Math.max(insets.bottom, 12),
           paddingTop: 12,
           backgroundColor: colors.surface,
-          borderTopLeftRadius: 26,
-          borderTopRightRadius: 26,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
           // A hairline edges the bar; in dark mode it is all that lifts it off the page.
           borderTopWidth: StyleSheet.hairlineWidth,
           borderColor: colors.border,
           overflow: "visible",
           // Soft upward ambient shadow so the sheet lifts off the content.
-          elevation: 22,
+          elevation: 8,
           shadowColor: isDark ? "#000000" : colors.shadow,
-          shadowOffset: { width: 0, height: -6 },
-          shadowOpacity: isDark ? 0.45 : 0.08,
-          shadowRadius: 20,
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: isDark ? 0.3 : 0.04,
+          shadowRadius: 10,
         },
         tabBarItemStyle: { height: 48 },
       }}
@@ -217,49 +196,16 @@ export default function DashboardLayout() {
           name={tab.name}
           listeners={{
             tabPress: (e) => {
-              if (tab.name === "community") {
-                setUnreadCommunity(false);
-              }
-              if (tab.name === "ai-chat") {
-                // Voice chat needs the mic before it's useful, and Android can
-                // crash natively if recording is touched without it granted —
-                // gate navigation on the permission instead of letting the
-                // screen open and fail silently. There's no OS-level
-                // "speaker" permission to request; playback just works.
-                e.preventDefault();
-                requestRecordingPermissionsAsync()
-                  .then(({ granted }) => {
-                    if (granted) {
-                      // Go straight to the voice screen rather than pushing the
-                      // ai-chat tab (which only <Redirect>s here) — redirecting
-                      // mid-render from a prevented tab press corrupts the nav
-                      // stack on Android and can pop the whole app.
-                      router.push({
-                        pathname: "/(app)/qa",
-                        params: { voiceMode: "1" },
-                      });
-                    } else {
-                      showPermissionModal({
-                        title: "Microphone access needed",
-                        message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                        icon: "mic-outline",
-                      });
-                    }
-                  })
-                  .catch(() => {
-                    showPermissionModal({
-                      title: "Microphone access needed",
-                      message: "Enable microphone access in Settings to use voice chat with Buddy.",
-                      icon: "mic-outline",
-                    });
-                  });
-              }
+              // Paused or Coming soon in the CMS: its sheet, not the feed.
+              if (tab.name === "community" && guardRoute("/(app)/community")) e.preventDefault();
             },
           }}
           options={{
             tabBarButton: (props) => {
+              // No href: on web a link's own click reloads the whole page,
+              // which also skipped the tabPress listener above.
               const cleanProps = Object.fromEntries(
-                Object.entries(props).filter(([_, value]) => value !== null)
+                Object.entries(props).filter(([key, value]) => value !== null && key !== "href")
               );
               return (
                 <TouchableOpacity
@@ -270,20 +216,19 @@ export default function DashboardLayout() {
               );
             },
             tabBarIcon: ({ focused }) =>
-              tab.center ? (
-                <CenterAvatarTabIcon />
-              ) : (
-                <TabBarItem
-                  focused={focused}
-                  iconFocused={tab.iconFocused as string}
-                  iconUnfocused={tab.iconUnfocused as string}
-                  label={genZLabel(tab.label, genZModeEnabled)}
-                  showBadge={tab.name === "community" && unreadCommunity}
-                />
-              ),
+              (
+              <TabBarItem
+                focused={focused}
+                iconFocused={tab.iconFocused}
+                iconUnfocused={tab.iconUnfocused}
+                label={genZLabel(tab.label, genZModeEnabled)}
+              />
+            ),
           }}
         />
       ))}
+      {/* Still a route (old links), just not a tab: Nura is in the corner (VoiceLauncher). */}
+      <Tabs.Screen name="ai-chat" options={{ href: null }} />
     </Tabs>
   );
 }

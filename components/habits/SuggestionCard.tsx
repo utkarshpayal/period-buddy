@@ -34,12 +34,10 @@ export function SuggestionCard({
       exiting={FadeOut.duration(motion.duration.base)}
       layout={LinearTransition.springify().damping(18)}
       style={{
-        borderRadius: 22,
+        borderRadius: 24,
         borderCurve: "continuous",
         padding: 16,
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: withAlpha(tint, 0.22),
         ...getShadow(colors, isDark),
       }}
     >
@@ -52,7 +50,7 @@ export function SuggestionCard({
         </View>
         <View className="flex-1" style={{ minWidth: 0 }}>
           <Text
-            numberOfLines={2}
+            numberOfLines={3}
             maxFontSizeMultiplier={1.4}
             style={{ fontSize: 15, fontWeight: "700", letterSpacing: -0.2, color: colors.foreground, fontFamily: fonts.heading }}
           >
@@ -60,7 +58,7 @@ export function SuggestionCard({
           </Text>
           <Text
             className="mt-1 text-xs leading-5"
-            numberOfLines={2}
+            numberOfLines={3}
             maxFontSizeMultiplier={1.4}
             style={{ color: colors.mutedText, fontFamily: fonts.body }}
           >

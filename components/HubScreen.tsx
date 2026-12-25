@@ -2,9 +2,10 @@ import React from "react";
 import { ScrollView, StatusBar, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { EmptyState } from "./EmptyState";
-import { HubHero, HubTileGrid, HubTileList } from "./HubFeatureTiles";
+import { FeatureCardGrid } from "./FeatureCard";
+import { HubHero, HubTileList } from "./HubFeatureTiles";
 import { PromoBanners } from "./PromoBanners";
-import { ScreenHeader, SectionHeader } from "./ScreenHeader";
+import { ScreenHeader, SectionHeader, TabHeader } from "./ScreenHeader";
 import { useAppConfig } from "./app-config";
 import { genZLabel, useGenZMode } from "./genz-mode";
 import { useTheme } from "./theme";
@@ -25,11 +26,14 @@ export function HubScreen({
   placement,
   title,
   intro,
+  asTab = false,
 }: {
   placement: "care_hub" | "wellness_hub" | "explore_hub";
   title: string;
   /** One short line; shown under the title. */
   intro: string;
+  /** Drawn as a tab root (the Care tab): no back button, room for the tab bar. */
+  asTab?: boolean;
 }) {
   const { colors, isDark } = useTheme();
   const { enabled: genZModeEnabled } = useGenZMode();
@@ -56,7 +60,11 @@ export function HubScreen({
               {section.title ? (
                 <SectionHeader title={genZLabel(section.title, genZModeEnabled)} style={{ marginHorizontal: 24 }} />
               ) : null}
-              {section.style === "list" ? <HubTileList tiles={section.tiles} /> : <HubTileGrid tiles={section.tiles} />}
+              {section.style === "list" ? <HubTileList tiles={section.tiles} /> : (
+                <View className="mx-6">
+                  <FeatureCardGrid tiles={section.tiles} />
+                </View>
+              )}
             </View>
           ))}
         </View>
@@ -69,14 +77,21 @@ export function HubScreen({
     <>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <ScreenHeader
-          title={customTitle ?? genZLabel(title, genZModeEnabled)}
-          subtitle={showIntro ? sectionText(sections, "intro", intro) : undefined}
-          subtitleLines={2}
-        />
+        {asTab ? (
+          <TabHeader
+            title={customTitle ?? genZLabel(title, genZModeEnabled)}
+            subtitle={showIntro ? sectionText(sections, "intro", intro) : undefined}
+          />
+        ) : (
+          <ScreenHeader
+            title={customTitle ?? genZLabel(title, genZModeEnabled)}
+            subtitle={showIntro ? sectionText(sections, "intro", intro) : undefined}
+            subtitleLines={2}
+          />
+        )}
 
         {/* "handled": the Nura AI hero's send button works on the first tap while the keyboard is up. */}
-        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 12, paddingBottom: 48, gap: 20 }}>
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: 12, paddingBottom: asTab ? 176 : 48, gap: 20 }}>
           {sections.map((s) => (blocks[s.key] ? <React.Fragment key={s.key}>{blocks[s.key]}</React.Fragment> : null))}
         </ScrollView>
       </SafeAreaView>

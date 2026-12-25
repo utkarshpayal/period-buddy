@@ -51,11 +51,11 @@ there.
 
 | Folder | Contents |
 |---|---|
-| `assets/images/brand/` | `app-icon.png` (app/adaptive/notification icon, favicon), `logo-full.png` (splash), `logo-mark.png` (in-app logo), adaptive icon layers |
-| `assets/images/brand/source/` | Original logo files, kept for design work, not used by the app |
+| `assets/images/brand/` | `app-icon.png` (app icon), `logo-full.png` (splash), `notification-icon.png`, adaptive icon layers, `logo-mark.png` (the mark as a PNG). In-app the mark is drawn by `components/NuraMark.tsx` |
+| `assets/images/brand/source/` | Logo vectors (`nura-embrace-*.svg`, the source of every PNG); not used by the app |
 | `assets/images/illustrations/` | In-app illustrations (`nura-avatar.png`: tab-bar centre / Q&A avatar) |
 | `assets/sounds/` | `notification.wav`: custom push sound |
-| `assets/fonts/` | Manrope (embedded natively) + IBM Plex Mono |
+| `assets/fonts/` | Manrope (embedded natively) |
 | `assets/*.json`, `*.plist` | Firebase client configs used by EAS builds (public by design) |
 
 ## All Nura repos

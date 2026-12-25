@@ -40,8 +40,6 @@ export function ChartCard({
         padding: 16,
         marginBottom: 14,
         backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
         ...getShadow(colors, isDark),
       }}
     >

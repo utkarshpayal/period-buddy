@@ -74,7 +74,7 @@ export function CreatorSheet({
                 </Text>
                 {creator.verified ? <Icon set="mci" name="shield-check" size={18} color={colors.success} /> : null}
               </View>
-              <Text className="mt-1 text-xs font-bold uppercase tracking-wider" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
+              <Text className="mt-1 text-xs font-bold" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
                 {creator.category} creator
               </Text>
             </View>
@@ -115,7 +115,7 @@ export function CreatorSheet({
             </View>
 
             <View className="mx-6 mt-6">
-              <Text className="mb-3 text-xs font-black uppercase tracking-widest" style={{ color: colors.primary, fontFamily: fonts.heading }}>
+              <Text className="mb-3 text-xs font-semibold" style={{ color: colors.primary, fontFamily: fonts.heading }}>
                 Videos by this creator
               </Text>
               <View style={{ gap: 12 }}>
@@ -180,7 +180,7 @@ export function PollPanel({
       <View className="mb-4 flex-row items-center justify-between">
         <View className="flex-row items-center" style={{ gap: 6 }}>
           <Icon set="mci" name="vote-outline" size={16} color={colors.primary} />
-          <Text className="text-[11.5px] font-black uppercase tracking-widest" style={{ color: colors.primary, fontFamily: fonts.body }}>
+          <Text className="text-xs font-semibold" style={{ color: colors.primary, fontFamily: fonts.body }}>
             Next topic poll
           </Text>
         </View>

@@ -21,6 +21,13 @@ import { KeyboardAvoidingView } from "react-native-keyboard-controller";
 import { Icon } from "../../../components/Icon";
 import { Button } from "../../../components/Button";
 import { SendButton } from "../../../components/SendButton";
+import { EmptyState } from "../../../components/EmptyState";
+import { MemberAvatar } from "../../../components/community/MemberAvatar";
+import { translateText } from "../../../lib/i18n";
+import { useAppLanguage } from "../../../lib/language";
+
+/** Tapping one fills the message box, to send or change. */
+const STARTERS = ["How are you feeling today?", "Can I get you anything?", "Thinking of you"];
 
 export default function PartnerViewChat() {
   useSecureScreen("partner-chat");
@@ -33,6 +40,7 @@ export default function PartnerViewChat() {
   // message input footer below renders right underneath it, out of reach.
   const tabBarHeight = useBottomTabBarHeight();
 
+  const language = useAppLanguage();
   const [typedMessage, setTypedMessage] = useState("");
   const { loading, loadError, loadMessages, sendMessage, retryMessage } = usePartnerChat({
     setMessages: setChatMessages,
@@ -68,16 +76,12 @@ export default function PartnerViewChat() {
     <>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={colors.background} />
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
-        <View className="flex-row items-center gap-3 px-5 pt-4 pb-2">
-          <View
-            className="w-9 h-9 rounded-full items-center justify-center"
-            style={{ backgroundColor: colors.primaryLight }}
-          >
-            <Icon set="ion" name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
-          </View>
+        <View className="flex-row items-center gap-3 px-6 pt-4 pb-3">
+          <MemberAvatar name={partnerName} size={42} />
           <View className="flex-1 min-w-0">
             <Text
-              className="text-base font-black"
+              userText={Boolean(partnerName)}
+              className="text-lg font-black"
               numberOfLines={1}
               style={{ color: colors.foreground, fontFamily: fonts.heading }}
             >
@@ -94,7 +98,7 @@ export default function PartnerViewChat() {
 
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={90}
         >
           {!isConnected ? (
@@ -128,13 +132,18 @@ export default function PartnerViewChat() {
                   <Button label="Try again" size="sm" onPress={loadMessages} style={{ marginTop: 16 }} />
                 </View>
               ) : chatMessages.length === 0 ? (
-                <View className="flex-1 items-center justify-center px-8">
-                  <Text
-                    className="text-center text-xs font-semibold"
-                    style={{ color: colors.mutedText, fontFamily: fonts.body }}
-                  >
-                    Say hi to {partnerName ?? "your partner"}.
-                  </Text>
+                <View style={{ flex: 1, justifyContent: "center", paddingHorizontal: 24 }}>
+                  <EmptyState
+                    compact
+                    icon="chat-outline"
+                    title={`Say hi to ${partnerName ?? "your partner"}`}
+                    message="Only the two of you see this chat."
+                  />
+                  <View style={{ alignItems: "center", gap: 8 }}>
+                    {STARTERS.map((line) => (
+                      <Button key={line} label={line} variant="secondary" size="sm" onPress={() => setTypedMessage(translateText(line, language))} />
+                    ))}
+                  </View>
                 </View>
               ) : (
                 <FlatList
@@ -158,7 +167,7 @@ export default function PartnerViewChat() {
                             opacity: msg.status === "failed" ? 0.6 : 1,
                           }}
                         >
-                          <Text
+                          <Text userText
                             className="text-xs font-semibold"
                             style={{
                               color: mine ? "#FFFFFF" : colors.foreground,
@@ -187,10 +196,10 @@ export default function PartnerViewChat() {
                   value={typedMessage}
                   onChangeText={setTypedMessage}
                   accessibilityLabel="Message"
-                  placeholder="Message..."
+                  placeholder="Write a message"
                   placeholderTextColor={colors.mutedText}
                   onSubmitEditing={handleSendMessage}
-                  className="flex-1 rounded-full px-4 py-2.5 text-xs font-semibold outline-none"
+                  className="flex-1 rounded-full px-4 py-2.5 text-sm outline-none"
                   style={{
                     backgroundColor: colors.input,
                     color: colors.foreground,

@@ -14,8 +14,7 @@ const PER_ROW = 4;
 const ICON = 60;
 
 /**
- * Features and link tiles the App CMS moved onto Home or Profile (placement
- * "home" / "profile"). Renders nothing when the CMS
+ * Features and link tiles the App CMS moved onto Profile (placement "profile"). Renders nothing when the CMS
  * put nothing there, which is the default.
  *
  * Drawn as quick actions, not cards: rows of four round icons with short
@@ -26,17 +25,14 @@ const ICON = 60;
  */
 export function CmsShortcuts({
   placement,
-  tiles: given,
   style,
 }: {
-  placement: "home" | "profile";
-  /** Tiles to draw instead of the placement's (Home passes the person's own picks). */
-  tiles?: HubTile[];
+  placement: "profile";
   style?: object;
 }) {
   const { config } = useAppConfig();
   const viewer = useViewer();
-  const tiles = given ?? hubTilesFor(config, placement, viewer);
+  const tiles = hubTilesFor(config, placement, viewer);
   if (tiles.length === 0) return null;
 
   const rows: HubTile[][] = [];
@@ -52,7 +48,7 @@ export function CmsShortcuts({
             ))}
             {/* Keep a short last row aligned to the grid. */}
             {Array.from({ length: PER_ROW - row.length }, (_, i) => (
-              <View key={`gap-${i}`} style={{ flex: 1 }} />
+              <View key={`gap-${i}`} style={{ flex: 1, paddingHorizontal: 4 }} />
             ))}
           </View>
         ))}

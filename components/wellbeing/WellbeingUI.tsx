@@ -11,7 +11,7 @@ import { hasRichMarkup, richTextToPlain } from "../../lib/richText";
 
 /**
  * Shared building blocks for the wellbeing screens (health-issues, hygiene,
- * sexual-wellbeing): tinted icon circles, an intro card, readable article
+ * sexual-wellbeing): tinted icon squares, readable article
  * rows, key-point lists, media buttons, a consult nudge, loading skeletons
  * and the privacy note. One look across all three, instead of each screen
  * hand-rolling its own card sizes and icon squares.
@@ -20,26 +20,16 @@ import { hasRichMarkup, richTextToPlain } from "../../lib/richText";
 export type WellbeingTone = { fg: string; bg: string };
 
 /**
- * Text-safe foreground + pale wash pairs. `accentText`, not `accent`: the
- * mint accent is too pale to read as an icon colour on white.
+ * Text-safe foreground + pale wash pairs. Every icon is brand rose; green is
+ * only for "done / do this" and red only for "see a doctor".
  */
 export function getWellbeingTones(colors: ThemeColors) {
   return {
     rose: { fg: colors.primaryDark, bg: colors.primaryLight },
-    lavender: { fg: colors.secondary, bg: colors.secondaryLight },
-    mint: { fg: colors.accentText, bg: colors.accentLight },
-    amber: { fg: colors.warning, bg: colors.warningLight },
-    sky: { fg: colors.sky, bg: colors.skyLight },
     green: { fg: colors.success, bg: colors.successLight },
-    gold: { fg: colors.gold, bg: colors.goldLight },
     red: { fg: colors.danger, bg: colors.dangerLight },
   } satisfies Record<string, WellbeingTone>;
 }
-
-export type WellbeingToneKey = keyof ReturnType<typeof getWellbeingTones>;
-
-/** Cycles through the tones so neighbouring rows never share a colour. */
-export const TONE_ROTATION: WellbeingToneKey[] = ["rose", "lavender", "mint", "amber", "sky", "green"];
 
 type IconFamily = "ion" | "mci" | "feather";
 
@@ -64,7 +54,7 @@ export function WellbeingGlyph({ name, size, color, fallback }: { name: string |
   return <Icon set="ion" name={icon.name as any} size={size} color={color} />;
 }
 
-/** Round, tinted icon badge used for every wellbeing row/card. */
+/** Tinted icon square (the same shape as ListRow's) used for every wellbeing row/card. */
 export function IconCircle({
   icon,
   tone,
@@ -85,7 +75,8 @@ export function IconCircle({
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
+        borderRadius: Math.round(size / 3),
+        borderCurve: "continuous",
         backgroundColor: solid ? tone.fg : tone.bg,
         alignItems: "center",
         justifyContent: "center",
@@ -105,68 +96,12 @@ export function WellbeingCard({ children, style }: { children: React.ReactNode; 
         {
           backgroundColor: colors.surface,
           borderRadius: 24,
-          borderWidth: 1,
-          borderColor: colors.border,
           ...getShadow(colors, isDark),
         },
         style,
       ]}
     >
       {children}
-    </View>
-  );
-}
-
-/** Tinted intro card at the top of a wellbeing screen: icon, one-line title, short body, optional chips. */
-export function WellbeingIntro({
-  icon,
-  tone,
-  title,
-  body,
-  chips,
-}: {
-  icon: string;
-  tone: WellbeingTone;
-  title: string;
-  body: string;
-  chips?: { icon: string; label: string }[];
-}) {
-  const { colors, fonts } = useTheme();
-  return (
-    <View style={{ backgroundColor: tone.bg, borderRadius: 24, borderCurve: "continuous", padding: 18 }}>
-      <View className="flex-row items-center" style={{ gap: 14 }}>
-        <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" }}>
-          <WellbeingGlyph name={icon} size={26} color={tone.fg} />
-        </View>
-        <View className="flex-1">
-          <Text
-            numberOfLines={2}
-            maxFontSizeMultiplier={1.3}
-            style={{ color: colors.foreground, fontSize: 17, lineHeight: 23, fontWeight: "800", letterSpacing: -0.2, fontFamily: fonts.heading }}
-          >
-            {title}
-          </Text>
-          <Text maxFontSizeMultiplier={1.4} style={{ color: colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "400", marginTop: 3, fontFamily: fonts.body }}>
-            {body}
-          </Text>
-        </View>
-      </View>
-      {chips && chips.length > 0 ? (
-        <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 14 }}>
-          {chips.map((chip) => (
-            <View
-              key={chip.label}
-              className="flex-row items-center"
-              style={{ gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, backgroundColor: colors.surface }}
-            >
-              <WellbeingGlyph name={chip.icon} size={14} color={tone.fg} />
-              <Text maxFontSizeMultiplier={1.3} style={{ color: colors.foreground, fontSize: 13, fontWeight: "700", fontFamily: fonts.body }}>
-                {chip.label}
-              </Text>
-            </View>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -231,7 +166,7 @@ export function ArticleRow({
           <Text
             numberOfLines={1}
             maxFontSizeMultiplier={1.3}
-            style={{ color: tone.fg, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body, marginBottom: 2 }}
+            style={{ color: tone.fg, fontSize: 13, fontWeight: "600", fontFamily: fonts.body, marginBottom: 2 }}
           >
             {eyebrow}
           </Text>
@@ -267,7 +202,7 @@ export function ArticleRow({
   );
 }
 
-/** Uppercase label + content block used inside article detail sheets. */
+/** Heading + content block used inside article detail sheets. */
 export function DetailSection({
   icon,
   tone,
@@ -424,7 +359,7 @@ export function WellbeingEmpty({
   onAction?: () => void;
 }) {
   const { colors, fonts } = useTheme();
-  const tone = getWellbeingTones(colors).lavender;
+  const tone = getWellbeingTones(colors).rose;
   return (
     <WellbeingCard style={{ alignItems: "center", paddingVertical: 28, paddingHorizontal: 24 }}>
       <IconCircle icon={icon} tone={tone} size={56} />
@@ -467,7 +402,7 @@ export function DetailSheetHeader({
       <IconCircle icon={icon} tone={tone} size={48} />
       <View className="flex-1">
         {eyebrow ? (
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tone.fg, fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, textTransform: "uppercase", fontFamily: fonts.body }}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={{ color: tone.fg, fontSize: 13, fontWeight: "600", fontFamily: fonts.body }}>
             {eyebrow}
           </Text>
         ) : null}

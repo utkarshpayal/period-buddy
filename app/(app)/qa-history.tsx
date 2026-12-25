@@ -12,16 +12,19 @@ import { SkeletonBlock } from "../../components/Skeleton";
 import { LockedFeatureCard } from "../../components/subscription/LockedFeatureCard";
 import { PaywallModal } from "../../components/subscription/PaywallModal";
 import { useTheme } from "../../components/theme";
-import { getLogCategoryTints, getSoftTints, getGlow } from "../../components/ui-tokens";
+import { getHeroGradient, getShadow } from "../../components/ui-tokens";
 import { usePaginatedList } from "../../hooks/usePaginatedList";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { alert } from "../../lib/alert";
-import { getFriendlyErrorMessage, questionAnswerApi, type ChatTopicId, type QaChatSessionSummary } from "../../lib/api";
+import { cycleApi, getFriendlyErrorMessage, questionAnswerApi, type ChatTopicId, type QaChatSessionSummary } from "../../lib/api";
 import { CHAT_TOPICS, getChatTopic, isTopicLocked } from "../../lib/chatTopics";
 import { formatShortDate } from "../../lib/format";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
 import { AiUsageNote } from "../../components/qa/AiUsageNote";
+import { useOpenVoice } from "../../hooks/useOpenVoice";
+import { PHASE_QUESTIONS, isCyclePhase } from "../../lib/cycleCopy";
+import { Chip } from "../../components/Chip";
 
 /**
  * Nura AI home — the entry to the assistant. One primary action (start a new
@@ -34,8 +37,6 @@ export default function NuraAiHome() {
   const { colors, fonts, isDark } = useTheme();
   const router = useRouter();
   const { user } = useAuth();
-  const softTints = getSoftTints(colors);
-  const categoryTints = getLogCategoryTints(colors);
   // Per row: a second delete started while the first is in flight keeps both rows disabled.
   const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(() => new Set());
   const [paywallVisible, setPaywallVisible] = useState(false);
@@ -47,6 +48,35 @@ export default function NuraAiHome() {
   useEffect(() => {
     if (locked) setPaywallVisible(true);
   }, [locked]);
+
+  // Today's phase, for starter questions (predictions are cached app-wide).
+  const [phaseQuestions, setPhaseQuestions] = useState<string[]>([]);
+  useEffect(() => {
+    let alive = true;
+    cycleApi
+      .getPredictions()
+      .then((p) => {
+        if (alive && isCyclePhase(p?.currentPhase)) setPhaseQuestions(PHASE_QUESTIONS[p.currentPhase]);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  function ask(question: string) {
+    if (!hasAccess("ai_assistant")) {
+      setPaywallVisible(true);
+      return;
+    }
+    router.push({ pathname: "/(app)/qa", params: { new: "1", q: question } });
+  }
+
+  const startVoice = useOpenVoice();
+  function openVoice() {
+    if (hasAccess("ai_assistant")) void startVoice();
+    else setPaywallVisible(true);
+  }
 
   const {
     items: sessions,
@@ -132,7 +162,6 @@ export default function NuraAiHome() {
     );
   }
 
-  const firstName = user?.firstName && user.firstName !== "Nura" ? user.firstName : "";
 
   return (
     <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
@@ -155,33 +184,72 @@ export default function NuraAiHome() {
             alignItems: "center",
             gap: 14,
             padding: 18,
-            borderRadius: 26,
+            borderRadius: 24,
             borderCurve: "continuous",
-            backgroundColor: colors.primary,
-            ...getGlow(colors.primary, isDark, "strong"),
+            backgroundColor: getHeroGradient(colors, isDark)[1],
           }}
         >
-          <NuraAvatar size={52} style={{ borderWidth: 2, borderColor: colors.buttonText }} />
+          <NuraAvatar size={52} style={{ borderWidth: 2, borderColor: "rgba(255,255,255,0.2)" }} />
           <View className="flex-1">
-            <Text style={{ color: colors.buttonText, fontSize: 18, fontWeight: "800", letterSpacing: -0.4, fontFamily: fonts.heading }}>
-              {firstName ? `Ask anything, ${firstName}` : "Ask anything"}
+            <Text style={{ color: "#FFFFFF", fontSize: 18, fontWeight: "800", letterSpacing: -0.4, fontFamily: fonts.heading }}>
+              Ask me anything
             </Text>
-            <Text style={{ color: colors.buttonText, opacity: 0.85, fontSize: 13, marginTop: 2, fontFamily: fonts.body }}>
-              Private, anonymous answers
+            <Text style={{ color: "#FFFFFF", opacity: 0.72, fontSize: 13, marginTop: 2, fontFamily: fonts.body }}>
+              Private answers, tailored to your cycle
             </Text>
           </View>
-          <View className="items-center justify-center rounded-full" style={{ width: 36, height: 36, backgroundColor: colors.buttonText }}>
-            <Icon set="ion" name="add" size={22} color={colors.primary} />
+          <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: "#FFFFFF" }}>
+            <Icon set="ion" name="add" size={22} color="#2B0A1C" />
           </View>
         </TouchableOpacity>
 
+        {/* Talk instead: the same voice mode as Nura in the corner. */}
+        <TouchableOpacity
+          onPress={openVoice}
+          disabled={subscriptionLoading}
+          accessibilityRole="button"
+          accessibilityLabel="Talk to Nura with your voice"
+          hitSlop={{ top: 4, bottom: 4 }}
+          className="flex-row items-center self-center"
+          style={{ gap: 6, marginTop: 14, paddingVertical: 6, paddingHorizontal: 14, borderRadius: 999, backgroundColor: colors.surface }}
+        >
+          <Icon set="ion" name="mic-outline" size={16} color={colors.primaryDark} />
+          <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: "700", fontFamily: fonts.body }}>Talk instead</Text>
+        </TouchableOpacity>
+
         <AiUsageNote style={{ marginTop: 10 }} />
+
+        {/* What Nura uses, said plainly (backend companionChat.js
+            buildPersonalizationContext: age, cycle day and phase, goal,
+            symptoms and moods from the last few logs). */}
+        <TouchableOpacity
+          onPress={() => router.push("/(app)/privacy")}
+          accessibilityRole="button"
+          hitSlop={{ top: 6, bottom: 6 }}
+          style={{ marginTop: 10 }}
+        >
+          <Text style={{ color: colors.mutedText, fontSize: 13, lineHeight: 18, textAlign: "center", fontFamily: fonts.body }}>
+            Nura uses your age, cycle day and recent logs to tailor answers.{" "}
+            <Text style={{ color: colors.primaryDark, fontWeight: "700" }}>Manage</Text>
+          </Text>
+        </TouchableOpacity>
+
+        {phaseQuestions.length ? (
+          <>
+            <SectionHeader title="For you today" style={{ marginTop: 28 }} />
+            <View className="flex-row flex-wrap" style={{ gap: 8 }}>
+              {phaseQuestions.map((q) => (
+                <Chip key={q} label={q} selected={false} icon="chatbubble-ellipses-outline" onPress={() => ask(q)} />
+              ))}
+            </View>
+          </>
+        ) : null}
 
         {/* Topics */}
         <SectionHeader title="Start with a topic" style={{ marginTop: 28 }} />
         <View className="flex-row flex-wrap" style={{ gap: 10 }}>
           {CHAT_TOPICS.map((topic) => {
-            const tint = categoryTints[topic.tint];
+            const tint = { color: colors.primaryDark, light: colors.primaryLight };
             const topicLocked = isTopicLocked(topic, user?.dateOfBirth);
             return (
               <TouchableOpacity
@@ -196,9 +264,9 @@ export default function NuraAiHome() {
                   }
                   openNewChat(topic.id);
                 }}
-                style={{ width: "47%", flexGrow: 1, padding: 14, borderRadius: 18, borderCurve: "continuous", backgroundColor: colors.surface, opacity: topicLocked ? 0.55 : 1 }}
+                style={{ width: "47%", flexGrow: 1, padding: 16, borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark), opacity: topicLocked ? 0.55 : 1 }}
               >
-                <View className="items-center justify-center rounded-xl" style={{ width: 36, height: 36, backgroundColor: tint.light }}>
+                <View className="items-center justify-center" style={{ width: 42, height: 42, borderRadius: 14, borderCurve: "continuous", backgroundColor: tint.light }}>
                   <Icon set="feather" name={topicLocked ? "lock" : topic.icon} size={17} color={tint.color} />
                 </View>
                 <Text numberOfLines={2} style={{ color: colors.foreground, fontSize: 14, lineHeight: 19, fontWeight: "700", marginTop: 10, fontFamily: fonts.body }}>
@@ -219,10 +287,10 @@ export default function NuraAiHome() {
         ) : sessions?.length ? (
           <>
             <SectionHeader title="Recent chats" style={{ marginTop: 28 }} />
-            <View style={{ borderRadius: 20, borderCurve: "continuous", backgroundColor: colors.surface, overflow: "hidden" }}>
+            <View style={{ borderRadius: 24, borderCurve: "continuous", backgroundColor: colors.surface, ...getShadow(colors, isDark) }}>
               {sessions.map((session, index) => {
                 const topic = getChatTopic(session.topicId);
-                const tint = topic ? categoryTints[topic.tint] : { color: colors.primary, light: softTints.pink };
+                const tint = { color: colors.primaryDark, light: colors.primaryLight };
                 const deleting = deletingIds.has(session.id);
                 return (
                   <View key={session.id}>
@@ -241,7 +309,7 @@ export default function NuraAiHome() {
                         <Icon set="feather" name={topic?.icon ?? "message-circle"} size={17} color={tint.color} />
                       </View>
                       <View className="flex-1" style={{ minWidth: 0 }}>
-                        <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 14.5, fontWeight: "700", fontFamily: fonts.body }}>
+                        <Text userText numberOfLines={1} style={{ color: colors.foreground, fontSize: 14.5, fontWeight: "700", fontFamily: fonts.body }}>
                           {session.title}
                         </Text>
                         <Text numberOfLines={1} style={{ color: colors.mutedText, fontSize: 13, marginTop: 2, fontFamily: fonts.body }}>

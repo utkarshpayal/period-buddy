@@ -17,6 +17,7 @@ import {
 } from "../../lib/api";
 import { applyTick, habitProgress } from "../../lib/habits";
 import { showErrorToast, showToast } from "../../lib/toast";
+import { Button } from "../../components/Button";
 import { HeaderIconButton, ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { haptics } from "../../lib/haptics";
@@ -27,11 +28,15 @@ import { HabitCard } from "../../components/habits/HabitCard";
 import { LogFirstCard, SuggestionCard } from "../../components/habits/SuggestionCard";
 import { suggestionColor } from "../../components/habits/habitColor";
 
+/** Picks shown before "Show all": the day has 10, too many to choose from at once. */
+const PICKS_PREVIEW = 4;
+
 export default function Habits() {
   useSecureScreen("habits");
   const { colors, isDark } = useTheme();
   const router = useRouter();
 
+  const [showAllPicks, setShowAllPicks] = useState(false);
   const [habits, setHabits] = useState<Habit[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -245,7 +250,7 @@ export default function Habits() {
           <SkeletonList count={2} />
         ) : (
           <View style={{ gap: 12 }}>
-            {shownSuggestions.map((idea, i) => (
+            {(showAllPicks ? shownSuggestions : shownSuggestions.slice(0, PICKS_PREVIEW)).map((idea, i) => (
               <SuggestionCard
                 key={idea.key}
                 idea={idea}
@@ -256,6 +261,9 @@ export default function Habits() {
                 onDismiss={dismissSuggestion}
               />
             ))}
+            {!showAllPicks && shownSuggestions.length > PICKS_PREVIEW ? (
+              <Button label={`Show all ${shownSuggestions.length} ideas`} variant="ghost" size="md" onPress={() => setShowAllPicks(true)} />
+            ) : null}
           </View>
         )}
       </View>

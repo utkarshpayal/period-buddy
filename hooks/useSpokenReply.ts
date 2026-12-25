@@ -51,8 +51,8 @@ export function useSpokenReply(language: LanguageCode) {
   useEffect(() => stop, [stop]);
 
   const prepare = useCallback(
-    async (text: string, run: number): Promise<Prepared | null> => {
-      const { audioBase64, audioCodec } = await speechApi.synthesize({ languageCode: language, text });
+    async (text: string, run: number, languageCode: LanguageCode): Promise<Prepared | null> => {
+      const { audioBase64, audioCodec } = await speechApi.synthesize({ languageCode, text });
       const uri = await resolveAudioUri(audioBase64, audioCodec);
       if (run !== runRef.current) {
         releaseAudioUri(uri);
@@ -63,7 +63,7 @@ export function useSpokenReply(language: LanguageCode) {
       liveRef.current.add(item);
       return item;
     },
-    [language],
+    [],
   );
 
   const play = useCallback(
@@ -88,9 +88,9 @@ export function useSpokenReply(language: LanguageCode) {
     [],
   );
 
-  /** Resolves when the reply has finished (or was stopped). Throws only if nothing could be played. */
+  /** Resolves when the reply has finished (or was stopped). `spokenIn` overrides the chat's language for one reply. Throws only if nothing could be played. */
   const speak = useCallback(
-    async (id: string, text: string) => {
+    async (id: string, text: string, spokenIn: LanguageCode = language) => {
       stop();
       const run = runRef.current;
       const chunks = splitForSpeech(cleanForSpeech(text));
@@ -98,7 +98,7 @@ export function useSpokenReply(language: LanguageCode) {
       setPreparingId(id);
       await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {});
 
-      let next: Promise<Prepared | null> | null = prepare(chunks[0], run);
+      let next: Promise<Prepared | null> | null = prepare(chunks[0], run, spokenIn);
       let started = false;
       try {
         for (let index = 0; index < chunks.length && next; index += 1) {
@@ -110,7 +110,7 @@ export function useSpokenReply(language: LanguageCode) {
             if (!started) throw error;
             break;
           }
-          next = index + 1 < chunks.length ? prepare(chunks[index + 1], run) : null;
+          next = index + 1 < chunks.length ? prepare(chunks[index + 1], run, spokenIn) : null;
           // Keep a rejected prefetch from surfacing as an unhandled rejection.
           next?.catch(() => {});
           if (!item || run !== runRef.current) return;
@@ -130,7 +130,7 @@ export function useSpokenReply(language: LanguageCode) {
         }
       }
     },
-    [dispose, play, prepare, stop],
+    [dispose, language, play, prepare, stop],
   );
 
   return { speak, stop, playingId, preparingId };

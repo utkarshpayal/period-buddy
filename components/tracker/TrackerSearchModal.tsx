@@ -105,7 +105,6 @@ export function TrackerSearchModal({
                   paddingTop: 18,
                   paddingBottom: 8,
                   letterSpacing: 0.5,
-                  textTransform: "uppercase",
                 }}
               >
                 {results.length} result{results.length === 1 ? "" : "s"}

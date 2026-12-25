@@ -15,31 +15,23 @@ import type { CyclePhase } from "../../lib/cycle";
 import { isCyclePhase, PHASE_COPY } from "../../lib/cycleCopy";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
+import { HeroCard } from "../../components/HeroCard";
 
 type DailyInsights = Awaited<ReturnType<typeof insightsApi.getDaily>>;
 type IconName = React.ComponentProps<typeof MaterialCommunityIcons>["name"];
-
-const PHASE_ICONS: Record<CyclePhase, IconName> = {
-  period: "water-outline",
-  follicular: "sprout-outline",
-  ovulation: "flower-outline",
-  luteal: "moon-waning-crescent",
-};
 
 function useCardStyle() {
   const { colors, isDark } = useTheme();
   return {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 24,
     ...getShadow(colors, isDark),
   };
 }
 
-function TintIcon({ name, color, bg, size = 36 }: { name: IconName; color: string; bg: string; size?: number }) {
+function TintIcon({ name, color, bg, size = 42 }: { name: IconName; color: string; bg: string; size?: number }) {
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: size, height: size, borderRadius: Math.round(size / 3), borderCurve: "continuous", backgroundColor: bg, alignItems: "center", justifyContent: "center" }}>
       <Icon set="mci" name={name} size={Math.round(size * 0.5)} color={color} />
     </View>
   );
@@ -96,7 +88,7 @@ function SuggestionGroup({
   return (
     <View style={[card, { padding: 18 }]}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 6 }}>
-        <TintIcon name={icon} color={color} bg={bg} size={32} />
+        <TintIcon name={icon} color={color} bg={bg} size={36} />
         <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: "700", color: colors.foreground, fontFamily: fonts.heading }}>
           {title}
         </Text>
@@ -164,29 +156,21 @@ export default function DailyInsightsScreen() {
   // Phase copy only for the four known phases, and never in pregnancy mode;
   // anything else (no settings yet, "late", …) gets a neutral "Today" hero.
   const phase: CyclePhase | null = data && !data.pregnancyMode && isCyclePhase(data.phase) ? data.phase : null;
-  const phaseTone: Record<CyclePhase, { solid: string; soft: string }> = {
-    period: { solid: colors.rose, soft: colors.roseLight },
-    follicular: { solid: colors.mint, soft: colors.mintLight },
-    ovulation: { solid: colors.lavender, soft: colors.lavenderLight },
-    luteal: { solid: colors.gold, soft: colors.goldLight },
-  };
-  const tone = phase ? phaseTone[phase] : { solid: colors.primaryDark, soft: colors.primaryLight };
-
   const insights = data
     ? [
-        { key: "hormones", icon: "pulse" as const, title: "Your hormones today", body: data.hormoneExplanation, color: colors.lavender, bg: colors.lavenderLight },
-        { key: "mood", icon: "emoticon-happy-outline" as const, title: "Mood", body: data.moodInsight, color: colors.sky, bg: colors.skyLight },
-        { key: "energy", icon: "lightning-bolt-outline" as const, title: "Energy", body: data.energyInsight, color: colors.gold, bg: colors.goldLight },
-        { key: "skin", icon: "face-woman-outline" as const, title: "Skin", body: data.skinInsight, color: colors.rose, bg: colors.roseLight },
+        { key: "hormones", icon: "pulse" as const, title: "Your hormones today", body: data.hormoneExplanation, color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "mood", icon: "emoticon-happy-outline" as const, title: "Mood", body: data.moodInsight, color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "energy", icon: "lightning-bolt-outline" as const, title: "Energy", body: data.energyInsight, color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "skin", icon: "face-woman-outline" as const, title: "Skin", body: data.skinInsight, color: colors.primaryDark, bg: colors.primaryLight },
       ].filter((i) => !!i.body)
     : [];
 
   const suggestions = data
     ? [
-        { key: "exercise", icon: "walk" as const, title: "Exercise", items: data.exerciseSuggestions ?? [], color: colors.mint, bg: colors.mintLight },
-        { key: "food", icon: "food-apple-outline" as const, title: "Food and drink", items: data.nutritionSuggestions ?? [], color: colors.gold, bg: colors.goldLight },
-        { key: "sleep", icon: "weather-night" as const, title: "Sleep", items: data.sleepSuggestions ?? [], color: colors.lavender, bg: colors.lavenderLight },
-        { key: "selfcare", icon: "heart-outline" as const, title: "Self-care", items: data.wellnessRecommendations ?? [], color: colors.rose, bg: colors.roseLight },
+        { key: "exercise", icon: "walk" as const, title: "Exercise", items: data.exerciseSuggestions ?? [], color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "food", icon: "food-apple-outline" as const, title: "Food and drink", items: data.nutritionSuggestions ?? [], color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "sleep", icon: "weather-night" as const, title: "Sleep", items: data.sleepSuggestions ?? [], color: colors.primaryDark, bg: colors.primaryLight },
+        { key: "selfcare", icon: "heart-outline" as const, title: "Self-care", items: data.wellnessRecommendations ?? [], color: colors.primaryDark, bg: colors.primaryLight },
       ].filter((s) => s.items.length > 0)
     : [];
 
@@ -235,30 +219,11 @@ export default function DailyInsightsScreen() {
                 </View>
               ) : null}
 
-              {/* Today hero: surface underneath so the (translucent in dark mode) tint reads the same on both themes. */}
-              <View style={[card, { overflow: "hidden" }]}>
-                <View style={{ backgroundColor: tone.soft, padding: 18 }}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-                    <TintIcon name={phase ? PHASE_ICONS[phase] : "white-balance-sunny"} color={tone.solid} bg={colors.surface} size={44} />
-                    <View style={{ flex: 1 }}>
-                      <Text maxFontSizeMultiplier={1.4} style={{ fontSize: 11.5, fontWeight: "800", letterSpacing: 0.6, color: colors.foreground, fontFamily: fonts.heading }}>
-                        TODAY
-                      </Text>
-                      <Text accessibilityRole="header" numberOfLines={2} style={{ flexShrink: 1, fontSize: 22, lineHeight: 28, fontWeight: "800", color: colors.foreground, fontFamily: fonts.heading }}>
-                        {phase ? PHASE_COPY[phase].title : "Your day"}
-                      </Text>
-                      {phase ? (
-                        <Text style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>{PHASE_COPY[phase].medical}</Text>
-                      ) : null}
-                    </View>
-                  </View>
-                  {summary ? (
-                    <Text style={{ marginTop: 14, fontSize: 16, lineHeight: 24, fontWeight: "500", color: colors.foreground, fontFamily: fonts.body }}>
-                      {summary}
-                    </Text>
-                  ) : null}
-                </View>
-              </View>
+              <HeroCard
+                eyebrow={phase ? `Today · ${PHASE_COPY[phase].medical}` : "Today"}
+                title={phase ? PHASE_COPY[phase].title : "Your day"}
+                body={summary || undefined}
+              />
 
               {nothingYet ? (
                 <View style={card}>

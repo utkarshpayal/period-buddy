@@ -1,4 +1,3 @@
-import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
@@ -7,44 +6,29 @@ import { RefreshControl, ScrollView, StatusBar, Text, TouchableOpacity, View } f
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../components/auth-context";
 import { EmptyState } from "../../components/EmptyState";
-import { ColumnLabel } from "../../components/ColumnLabel";
 import { LoadingErrorState } from "../../components/LoadingErrorState";
-import { HeaderIconButton, ScreenHeader } from "../../components/ScreenHeader";
+import { HeaderIconButton, ScreenHeader, SectionHeader } from "../../components/ScreenHeader";
 import { SkeletonCard } from "../../components/Skeleton";
 import { useTheme } from "../../components/theme";
-import { getShadow } from "../../components/ui-tokens";
+import { getHeroGradient, getShadow } from "../../components/ui-tokens";
 import { useAsyncLoad } from "../../hooks/useAsyncLoad";
 import { ApiError, genzApi, type CycleSyncCategory, type CycleSyncTip } from "../../lib/api";
-import type { CyclePhase } from "../../lib/cycle";
 import { shareViewAsImage } from "../../lib/genz";
 import { useSecureScreen } from "../../lib/screenPrivacy";
 import { Icon } from "../../components/Icon";
-import { SegmentedControl } from "../../components/SegmentedControl";
+import { Button } from "../../components/Button";
 
 /**
- * Your Era — today's cycle phase as a Gen Z "era" with its aura, how long
- * it lasts, and phase-matched cycle-syncing tips (move / fuel / self-care /
- * vibe) that admins edit in the App CMS. GET /api/genz/era. Tips can be
- * ticked off as tried; ticks live on the device and reset each day.
+ * Your Era: today's cycle phase as a Gen Z "era", kept to two things: the
+ * shareable card, and one tip of each kind to try (the rest behind "More
+ * ideas"). Admins edit the tips in the App CMS. GET /api/genz/era. Ticks live
+ * on the device and reset each day.
  */
 
-const CATEGORIES: { key: CycleSyncCategory; label: string; icon: React.ComponentProps<typeof Feather>["name"] }[] = [
-  { key: "move", label: "Move", icon: "activity" },
-  { key: "fuel", label: "Fuel", icon: "coffee" },
-  { key: "selfCare", label: "Self-care", icon: "heart" },
-  { key: "vibe", label: "Vibe", icon: "music" },
-];
+const CATEGORIES: CycleSyncCategory[] = ["move", "fuel", "selfCare", "vibe"];
 
 /** Fallback emoji for a tip that has none. */
 const CATEGORY_EMOJI: Record<CycleSyncCategory, string> = { move: "🏃‍♀️", fuel: "🥗", selfCare: "🛁", vibe: "🎧" };
-
-const PHASE_ORDER: CyclePhase[] = ["period", "follicular", "ovulation", "luteal"];
-const PHASE_NAMES: Record<CyclePhase, string> = {
-  period: "Period",
-  follicular: "Follicular",
-  ovulation: "Ovulation",
-  luteal: "Luteal",
-};
 
 const WHITE = "#FFFFFF";
 const SIDE = 24;
@@ -96,14 +80,14 @@ function useTriedToday(userId: string | undefined) {
 type FlatTip = { key: string; category: CycleSyncCategory; tip: CycleSyncTip };
 
 const flattenTips = (tips: Record<CycleSyncCategory, CycleSyncTip[]>): FlatTip[] =>
-  CATEGORIES.flatMap(({ key: category }) => (tips[category] ?? []).map((tip) => ({ key: tipKey(category, tip), category, tip })));
+  CATEGORIES.flatMap((category) => (tips[category] ?? []).map((tip) => ({ key: tipKey(category, tip), category, tip })));
 
 export default function EraScreen() {
   useSecureScreen("era");
   const router = useRouter();
   const { colors, isDark, fonts } = useTheme();
   const shareRef = useRef<View>(null);
-  const [category, setCategory] = useState<CycleSyncCategory>("move");
+  const [showAll, setShowAll] = useState(false);
 
   // A 404 means no cycle settings yet: show set-up instead of an error.
   const { data: result, loading, refreshing, error, offline, reload } = useAsyncLoad(
@@ -120,7 +104,9 @@ export default function EraScreen() {
   const { user } = useAuth();
   const { tried, toggle } = useTriedToday(user?._id);
   const allTips = data ? flattenTips(data.era.tips) : [];
-  const triedCount = allTips.filter((t) => tried.has(t.key)).length;
+  // One idea of each kind (move, fuel, self-care, vibe) until asked for more.
+  const shownTips = showAll ? allTips : allTips.filter((t, i) => allTips.findIndex((o) => o.category === t.category) === i);
+  const daysLeft = data?.era.daysLeftInPhase ?? 0;
 
   return (
     <>
@@ -171,134 +157,53 @@ export default function EraScreen() {
                   {/* Aura card (also the share image, so no buttons inside it). */}
                   <View ref={shareRef} collapsable={false} style={{ borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
                     <LinearGradient
-                      colors={data.era.era.aura}
+                      colors={getHeroGradient(colors, isDark) as [string, string, string]}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={{ borderRadius: 24, borderCurve: "continuous", padding: 22, overflow: "hidden" }}
                     >
-                      <View className="flex-row items-center" style={{ gap: 14 }}>
-                        <View className="items-center justify-center rounded-full" style={{ width: 60, height: 60, backgroundColor: "rgba(255,255,255,0.25)" }}>
-                          <Text style={{ fontSize: 32 }}>{data.era.era.emoji}</Text>
-                        </View>
-                        <View className="flex-1">
-                          <Text style={{ color: WHITE, opacity: 0.9, fontSize: 13, fontFamily: fonts.body, fontWeight: "700" }}>
-                            {`Day ${data.era.cycleDay} · ${PHASE_NAMES[data.era.phase]} phase${data.era.isEstimate ? " · estimated" : ""}`}
-                          </Text>
-                          <Text style={{ color: WHITE, fontSize: 24, lineHeight: 30, fontFamily: fonts.heading, fontWeight: "900", marginTop: 2 }}>
-                            {data.era.era.name}
-                          </Text>
-                        </View>
+                      <View className="flex-row items-center justify-between">
+                        <Text style={{ color: WHITE, opacity: 0.85, fontSize: 14, fontFamily: fonts.body, fontWeight: "600" }}>
+                          {`Day ${data.era.cycleDay}${data.era.isEstimate ? " · estimated" : ""}`}
+                        </Text>
+                        <Text userText style={{ color: WHITE, opacity: 0.85, fontSize: 14, fontFamily: fonts.heading, fontWeight: "800" }}>Nura</Text>
                       </View>
-
-                      <Text style={{ color: WHITE, fontSize: 15, lineHeight: 22, fontFamily: fonts.body, fontWeight: "600", marginTop: 14, opacity: 0.96 }}>
-                        {data.era.era.tagline}
+                      <Text style={{ fontSize: 52, lineHeight: 64, marginTop: 26 }}>{data.era.era.emoji}</Text>
+                      <Text accessibilityRole="header" style={{ color: WHITE, fontSize: 30, lineHeight: 36, letterSpacing: -0.8, fontFamily: fonts.heading, fontWeight: "800", marginTop: 10 }}>
+                        {data.era.era.name}
                       </Text>
-
-                      <View className="flex-row items-center rounded-2xl mt-4" style={{ backgroundColor: "rgba(255,255,255,0.2)", paddingVertical: 10, paddingHorizontal: 14 }}>
-                        <View className="flex-1">
-                          <Text style={{ color: WHITE, fontSize: 16, fontFamily: fonts.monoSemiBold }}>
-                            {data.era.daysLeftInPhase === 0 ? "Last day" : `${data.era.daysLeftInPhase} ${data.era.daysLeftInPhase === 1 ? "day" : "days"}`}
-                          </Text>
-                          <ColumnLabel style={{ color: WHITE, opacity: 0.85, fontSize: 13.5, fontFamily: fonts.body, fontWeight: "600", textAlign: "left" }}>left in this era</ColumnLabel>
-                        </View>
-                        <View style={{ width: 1, alignSelf: "stretch", backgroundColor: "rgba(255,255,255,0.35)", marginHorizontal: 14 }} />
-                        <View className="flex-1">
-                          <Text style={{ color: WHITE, fontSize: 14.5, fontFamily: fonts.body, fontWeight: "700" }} numberOfLines={1}>
-                            {`${data.era.nextEra.emoji} ${data.era.nextEra.name.replace(" Era", "")}`}
-                          </Text>
-                          <ColumnLabel style={{ color: WHITE, opacity: 0.85, fontSize: 13.5, fontFamily: fonts.body, fontWeight: "600", textAlign: "left" }}>up next</ColumnLabel>
-                        </View>
-                      </View>
-
-                      <Text style={{ color: WHITE, opacity: 0.7, fontSize: 12.5, marginTop: 14, fontFamily: fonts.body, fontWeight: "700", letterSpacing: 1 }}>
-                        🌸 THE NURA
+                      <Text style={{ color: WHITE, opacity: 0.9, fontSize: 15.5, lineHeight: 22, fontFamily: fonts.body, marginTop: 6 }}>
+                        {data.era.era.tagline}
                       </Text>
                     </LinearGradient>
                   </View>
 
-                  {/* Cycle track: the four eras in order, today's highlighted. */}
-                  <View style={{ marginTop: 22 }}>
-                    <View style={{ position: "absolute", top: 18, left: "12.5%", right: "12.5%", height: 2, borderRadius: 1, backgroundColor: colors.border }} />
-                    <View className="flex-row">
-                      {PHASE_ORDER.map((p) => {
-                        const info = data.eras[p];
-                        const active = p === data.era.phase;
-                        return (
-                          <View key={p} className="flex-1 items-center" accessibilityLabel={`${info.name}${active ? ", you are here" : ""}`}>
-                            <View
-                              className="items-center justify-center rounded-full"
-                              style={{
-                                width: 38,
-                                height: 38,
-                                backgroundColor: active ? info.aura[0] : colors.surface,
-                                borderWidth: 3,
-                                borderColor: colors.background,
-                              }}
-                            >
-                              <Text style={{ fontSize: active ? 18 : 16, opacity: active ? 1 : 0.75 }}>{info.emoji}</Text>
-                            </View>
-                            <ColumnLabel
-                              style={{
-                                color: active ? colors.foreground : colors.mutedText,
-                                fontSize: 13.5,
-                                fontFamily: fonts.body,
-                                fontWeight: active ? "800" : "600",
-                                marginTop: 5,
-                              }}
-                            >
-                              {PHASE_NAMES[p]}
-                            </ColumnLabel>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  </View>
+                  {/* What comes after, in one quiet line. */}
+                  <Text style={{ marginTop: 14, textAlign: "center", color: colors.mutedText, fontSize: 14, lineHeight: 20, fontFamily: fonts.body }}>
+                    <Text>{daysLeft === 0 ? "Last day of this era." : daysLeft === 1 ? "1 day left in this era." : `${daysLeft} days left in this era.`}</Text>
+                    {" "}
+                    <Text>{`Next: ${data.era.nextEra.name}`}</Text>
+                  </Text>
                 </View>
 
-                {/* Tips */}
-                <View style={{ paddingHorizontal: SIDE, marginTop: 28 }}>
-                  <View className="flex-row items-baseline justify-between">
-                    <Text style={{ color: colors.foreground, fontSize: 17, fontFamily: fonts.heading, fontWeight: "800" }}>Sync with your cycle</Text>
-                    {allTips.length ? (
-                      <Text style={{ color: colors.mutedText, fontSize: 13, fontFamily: fonts.body, fontWeight: "600" }}>{`${triedCount}/${allTips.length} today`}</Text>
-                    ) : null}
-                  </View>
+                <View style={{ marginHorizontal: SIDE, marginTop: 32 }}>
+                  <SectionHeader title="Try today" />
                   {allTips.length ? (
-                    <>
-                      <View className="mt-2.5 rounded-full overflow-hidden" style={{ height: 5, backgroundColor: colors.border }}>
-                        <View style={{ width: `${(triedCount / allTips.length) * 100}%`, height: "100%", backgroundColor: data.era.era.aura[0], borderRadius: 999 }} />
-                      </View>
-                    </>
-                  ) : null}
-
-                  {/* Category switcher: one segmented control. */}
-                  <SegmentedControl
-                    segments={CATEGORIES.map((c) => {
-                      const inCategory = allTips.filter((t) => t.category === c.key);
-                      const done = inCategory.filter((t) => tried.has(t.key)).length;
-                      return { key: c.key, label: c.label, accessibilityLabel: `${c.label}, ${done} of ${inCategory.length} tried` };
-                    })}
-                    value={category}
-                    onChange={setCategory}
-                    height={40}
-                    style={{ marginTop: 16 }}
-                  />
-                </View>
-
-                <View style={{ marginTop: 12, marginHorizontal: SIDE, backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
-                  {data.era.tips[category].length ? (
-                    allTips
-                      .filter((t) => t.category === category)
-                      .map((item, i, list) => (
-                        <TipRow key={item.key} item={item} done={tried.has(item.key)} onToggle={toggle} color={data.era.era.aura[0]} last={i === list.length - 1} />
-                      ))
+                    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", paddingVertical: 4, ...getShadow(colors, isDark) }}>
+                      {shownTips.map((item, i) => (
+                        <TipRow key={item.key} item={item} done={tried.has(item.key)} onToggle={toggle} color={colors.primary} last={i === shownTips.length - 1} />
+                      ))}
+                    </View>
                   ) : (
-                    <EmptyState compact icon="lightbulb-outline" title="No tips here yet" message="Try another tab for today's ideas." />
+                    <EmptyState compact icon="lightbulb-outline" title="No tips here yet" message="Check back tomorrow for new ideas." />
                   )}
+                  {shownTips.length < allTips.length ? (
+                    <Button label="More ideas" variant="ghost" size="md" onPress={() => setShowAll(true)} style={{ marginTop: 6 }} />
+                  ) : null}
                 </View>
 
-                <Text className="mt-6 text-center" style={{ color: colors.mutedText, fontSize: 13.5, fontFamily: fonts.body, lineHeight: 16, paddingHorizontal: 32 }}>
-                  General wellness ideas, not medical advice. Ticks reset every day.
+                <Text className="mt-4 text-center" style={{ color: colors.mutedText, fontSize: 13.5, fontFamily: fonts.body, lineHeight: 16, paddingHorizontal: 32 }}>
+                  General wellness ideas, not medical advice.
                 </Text>
               </ScrollView>
             ) : null}
@@ -336,8 +241,8 @@ function TipRow({ item, done, onToggle, color, last }: { item: FlatTip; done: bo
       className="flex-row items-start"
       style={{ paddingHorizontal: 16, paddingVertical: 14, gap: 12 }}
     >
-      <View className="items-center justify-center rounded-full" style={{ width: 40, height: 40, backgroundColor: `${color}1F` }}>
-        <Text style={{ fontSize: 19 }}>{tip.emoji || CATEGORY_EMOJI[item.category]}</Text>
+      <View className="items-center justify-center" style={{ width: 34, height: 40 }}>
+        <Text style={{ fontSize: 24 }}>{tip.emoji || CATEGORY_EMOJI[item.category]}</Text>
       </View>
       <View className="flex-1" style={{ opacity: done ? 0.55 : 1 }}>
         <Text style={{ color: colors.foreground, fontSize: 15, fontFamily: fonts.body, fontWeight: "700" }}>{tip.title}</Text>
@@ -345,7 +250,7 @@ function TipRow({ item, done, onToggle, color, last }: { item: FlatTip; done: bo
       </View>
       <CheckCircle done={done} color={color} />
       {!last ? (
-        <View style={{ position: "absolute", bottom: 0, left: 16 + 40 + 12, right: 0, height: 1, backgroundColor: colors.track }} />
+        <View style={{ position: "absolute", bottom: 0, left: 16 + 34 + 12, right: 0, height: 1, backgroundColor: colors.track }} />
       ) : null}
     </TouchableOpacity>
   );

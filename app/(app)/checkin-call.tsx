@@ -90,12 +90,12 @@ type CallLook = { icon: string; label: string; tone: Tone; detail?: string };
 /** Why a call failed, in plain words. */
 function failureLook(call: CheckinCallRecord): CallLook {
   if (call.failureKind === "no_phone") {
-    return { icon: "call-outline", label: "No phone number", tone: "warn", detail: "Add your number so Buddy can call you." };
+    return { icon: "call-outline", label: "No phone number", tone: "warn", detail: "Add your number so Nura can call you." };
   }
   if (call.failureKind === "not_configured") {
     return { icon: "settings-outline", label: "Calls are paused", tone: "warn", detail: "Calling is down on our side. We'll try again next time." };
   }
-  return { icon: "alert-circle-outline", label: "Call didn't go through", tone: "warn", detail: "Our phone line had a problem. Buddy will call at the next time." };
+  return { icon: "alert-circle-outline", label: "Call didn't go through", tone: "warn", detail: "Our phone line had a problem. Nura will call at the next time." };
 }
 
 function describeCall(call: CheckinCallRecord): CallLook {
@@ -107,7 +107,7 @@ function describeCall(call: CheckinCallRecord): CallLook {
     case "completed":
       return call.loggedFields?.length
         ? { icon: "checkmark-circle", label: "Check-in saved", tone: "good" }
-        : { icon: "chatbubble-ellipses-outline", label: "Talked with Buddy", tone: "good" };
+        : { icon: "chatbubble-ellipses-outline", label: "Talked with Nura", tone: "good" };
     case "callback":
       return { icon: "time-outline", label: "Call back requested", tone: "muted" };
     case "no_answer":
@@ -141,7 +141,7 @@ function dayChipLabel(offset: number) {
 type ScheduleValues = { mode: CheckinCallMode; dayOffset: number; timeMinutes: number };
 
 /**
- * Check-in calls: Buddy (Sarvam's Instant Outbound voice agent) phones the
+ * Check-in calls: Nura (Sarvam's Instant Outbound voice agent) phones the
  * user around their period and logs the day hands-free. The screen is the
  * on/off switch, the number calls go to, when they come (every period day or
  * once a cycle, and the time), and the recent calls. Changes to an active
@@ -352,7 +352,7 @@ export default function CheckinCallScreen() {
     }
     if (nextEnabled && !phone.trim()) {
       setPhoneInvalid(true);
-      showErrorToast("Add the number Buddy should call first.", "Number needed");
+      showErrorToast("Add the number Nura should call first.", "Number needed");
       return;
     }
     if (nextEnabled && !(await savePhoneIfChanged())) return;
@@ -368,7 +368,7 @@ export default function CheckinCallScreen() {
       applySchedule(result);
       if (result.enabled) {
         haptics.success();
-        showToast(result.nextCallAt ? `Your first call: ${formatWhen(result.nextCallAt)}.` : "Buddy will call when your period is near.", {
+        showToast(result.nextCallAt ? `Your first call: ${formatWhen(result.nextCallAt)}.` : "Nura will call when your period is near.", {
           variant: "success",
         });
       } else {
@@ -399,8 +399,6 @@ export default function CheckinCallScreen() {
 
   const cardStyle = {
     backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
     borderRadius: 24,
     borderCurve: "continuous" as const,
     ...getShadow(colors, isDark),
@@ -415,17 +413,17 @@ export default function CheckinCallScreen() {
   const ringing = !!last && !last.outcome && (last.status === "dialing" || last.status === "requested") && lastAge < 10 * 60_000;
   const lastFailed = !!last && (last.status === "failed" || last.outcome === "failed") && lastAge < 24 * 3600_000;
   const heroLine = ringing
-    ? { icon: "call-outline", text: "Buddy is calling you now" }
+    ? { icon: "call-outline", text: "Nura is calling you now" }
     : scheduleEnabled && lastFailed
       ? { icon: "alert-circle-outline", text: describeCall(last!).label }
       : scheduleEnabled && schedule?.nextCallAt
         ? { icon: "calendar-outline", text: `Next call · ${formatWhen(schedule.nextCallAt)}` }
         : scheduleEnabled
-          ? { icon: "calendar-outline", text: "Buddy will call when your period is near" }
+          ? { icon: "calendar-outline", text: "Nura will call when your period is near" }
           : null;
 
   const steps = [
-    { icon: "call-outline", text: "Buddy rings at the time you pick" },
+    { icon: "call-outline", text: "Nura rings at the time you pick" },
     { icon: "chatbubble-ellipses-outline", text: "Tell it how you feel, in your words" },
     { icon: "checkmark-circle", text: "Your day is saved to the tracker" },
   ];
@@ -463,10 +461,10 @@ export default function CheckinCallScreen() {
               </View>
               <View>
                 <Text style={{ fontSize: 22, fontWeight: "800", color: "#FFFFFF", fontFamily: fonts.heading, letterSpacing: -0.4 }}>
-                  Let Buddy check in on you
+                  Let Nura check in on you
                 </Text>
                 <Text style={{ fontSize: 14, color: "rgba(255,255,255,0.88)", fontFamily: fonts.body, lineHeight: 20, marginTop: 4 }}>
-                  {`A call of up to ${schedule?.limits?.maxCallMinutes ?? 5} minutes on your period days. Just talk, Buddy logs it.`}
+                  {`A call of up to ${schedule?.limits?.maxCallMinutes ?? 5} minutes on your period days. Just talk, Nura logs it.`}
                 </Text>
               </View>
               {heroLine ? (
@@ -503,7 +501,7 @@ export default function CheckinCallScreen() {
           ) : !scheduleAvailable ? (
             <View style={{ ...cardStyle, padding: 20, gap: 12, alignItems: "flex-start" }}>
               <Text style={heading}>Set up your cycle first</Text>
-              <Text style={helper}>Buddy calls around your period, so it needs to know when that is.</Text>
+              <Text style={helper}>Nura calls around your period, so it needs to know when that is.</Text>
               <Button label="Open tracker" size="sm" variant="tonal" onPress={() => router.push("/(app)/(dashboard)/tracker")} />
             </View>
           ) : (
@@ -528,7 +526,7 @@ export default function CheckinCallScreen() {
                 <View className="flex-row items-center" style={{ gap: 12 }}>
                   <View className="flex-1">
                     <Text style={heading}>Check-in calls</Text>
-                    <Text style={[helper, { marginTop: 2 }]}>{scheduleEnabled ? "Buddy will call you" : "Turn on to get your first call"}</Text>
+                    <Text style={[helper, { marginTop: 2 }]}>{scheduleEnabled ? "Nura will call you" : "Turn on to get your first call"}</Text>
                   </View>
                   {isTogglingSchedule ? <ActivityIndicator size="small" color={colors.primary} /> : null}
                   <Switch
@@ -555,7 +553,7 @@ export default function CheckinCallScreen() {
                     <Text style={{ fontSize: 15, fontWeight: "700", color: colors.mutedText, fontFamily: fonts.body }}>+91</Text>
                     <View style={{ width: 1, height: 22, backgroundColor: colors.border, marginHorizontal: 12 }} />
                     <TextInput
-                      accessibilityLabel="Phone number Buddy calls"
+                      accessibilityLabel="Phone number Nura calls"
                       autoComplete="tel"
                       editable={!isSavingPhone}
                       keyboardType="phone-pad"
@@ -585,7 +583,7 @@ export default function CheckinCallScreen() {
                   <>
                     <View style={{ height: 1, backgroundColor: colors.border, marginHorizontal: -20 }} />
                     <View className="flex-row items-center justify-between">
-                      <Text style={heading}>When Buddy calls</Text>
+                      <Text style={heading}>When Nura calls</Text>
                       {saveState !== "idle" ? (
                         <View className="flex-row items-center" style={{ gap: 4 }}>
                           {saveState === "saving" ? (
@@ -698,7 +696,7 @@ export default function CheckinCallScreen() {
 
                     <View className="flex-row rounded-2xl px-3.5 py-3" style={{ backgroundColor: colors.surfaceSoft, gap: 10 }}>
                       <Icon set="ion" name="repeat-outline" size={18} color={colors.mutedText} />
-                      <Text style={[helper, { flex: 1 }]}>Missed a call? Buddy tries twice more, never after 9:30 PM.</Text>
+                      <Text style={[helper, { flex: 1 }]}>Missed a call? Nura tries twice more, never after 9:30 PM.</Text>
                     </View>
                   </>
                 ) : null}

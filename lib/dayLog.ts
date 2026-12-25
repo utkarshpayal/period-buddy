@@ -28,24 +28,3 @@ export function parseDecimal(text: string, min: number, max: number): number | u
   const value = Number(cleaned);
   return value >= min && value <= max ? value : null;
 }
-
-/** Tags picked in the sheet that the saved log doesn't have yet (what Quick Log adds). */
-export function addedSymptoms(selected: string[], saved: string[] = []): string[] {
-  const known = new Set(saved);
-  return selected.filter((symptom) => !known.has(symptom));
-}
-
-/**
- * The log a Quick Log saves: the day as it is, plus the new tags. Keeps
- * every other field (moods, sleep, weight…), since the save carries the
- * whole entry and the in-session copy replaces the day's local one.
- */
-export function withSymptoms(previous: DayEntry | undefined, symptoms: string[]): Omit<DayEntry, "updatedAt"> {
-  const { updatedAt: _updatedAt, ...rest } = previous ?? { note: "", symptoms: [], updatedAt: "" };
-  return {
-    ...rest,
-    isIntimate: rest.isIntimate ?? false,
-    note: rest.note ?? "",
-    symptoms: Array.from(new Set([...(rest.symptoms ?? []), ...symptoms])),
-  };
-}

@@ -36,3 +36,14 @@ export const PHASE_COPY: Record<CyclePhase, { title: string; short: string; medi
 export function isCyclePhase(value: unknown): value is CyclePhase {
   return value === "period" || value === "follicular" || value === "ovulation" || value === "luteal";
 }
+
+/**
+ * Starter questions for the Nura AI home, by today's phase: a blank box is
+ * hard to start from. Short, first-person, and answerable as education.
+ */
+export const PHASE_QUESTIONS: Record<CyclePhase, string[]> = {
+  period: ["What helps period cramps fast?", "How much bleeding is too much?", "Is it okay to exercise on my period?"],
+  follicular: ["Why do I feel more energetic after my period?", "What's normal discharge right now?", "When is my fertile window?"],
+  ovulation: ["How do I know if I'm ovulating?", "Is pain in the middle of my cycle normal?", "What does fertile discharge look like?"],
+  luteal: ["Why am I so tired before my period?", "How can I ease PMS mood swings?", "Why do I crave sugar before my period?"],
+};

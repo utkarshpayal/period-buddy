@@ -15,6 +15,8 @@ export const LOG_FOCUS = [
   { key: "skin", label: "Skin", icon: "happy-outline" },
   { key: "sleep", label: "Sleep", icon: "bed-outline" },
   { key: "water", label: "Water", icon: "beaker-outline" },
+  // Weight and temperature share a row in the modal.
+  { key: "weight", label: "Weight", icon: "barbell-outline" },
   { key: "stress", label: "Stress", icon: "pulse" },
   { key: "medications", label: "Medication", icon: "medkit-outline" },
   { key: "notes", label: "Notes", icon: "document-text-outline" },

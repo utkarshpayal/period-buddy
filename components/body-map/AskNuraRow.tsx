@@ -29,8 +29,6 @@ export function AskNuraRow({ question, onPress }: { question: string; onPress: (
         paddingVertical: 8,
         borderRadius: 28,
         backgroundColor: colors.surface,
-        borderWidth: isDark ? 1 : 0,
-        borderColor: colors.border,
         ...getShadow(colors, isDark),
       }}
     >

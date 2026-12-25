@@ -201,7 +201,7 @@ export default function EditProfile() {
               </View>
             </Pressable>
             <Pressable onPress={pickPhoto} disabled={isUploading} hitSlop={8} style={{ marginTop: 12 }}>
-              <Text style={{ color: colors.primary, fontSize: 14, fontWeight: "800", fontFamily: fonts.body }}>
+              <Text style={{ color: colors.primaryDark, fontSize: 14, fontWeight: "800", fontFamily: fonts.body }}>
                 {photoUrl ? "Change photo" : "Add a photo"}
               </Text>
             </Pressable>

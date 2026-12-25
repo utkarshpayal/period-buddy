@@ -16,7 +16,7 @@ const INK = "#1E1823";
 const BODY = "#3A3340";
 const MUTED = "#736A79";
 const RULE = "#E6DEE3";
-const SOFT = "#FBF6F8";
+const SOFT = "#FBF7F9";
 
 const DOC_TYPE_LABELS: Record<DocType, string> = {
   bill: "Medical bill",

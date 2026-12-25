@@ -20,6 +20,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   ) {
     return { type: "sourceFile", filePath: shimPath };
   }
+  // On web, Babel has already turned `import { Text } from "react-native"` into
+  // react-native-web's own file, so catch the three components the shim changes.
+  const webExport = /^react-native-web\/dist\/exports\/(Text|TextInput|TouchableOpacity)$/.exec(moduleName);
+  if (webExport && context.originModulePath !== shimPath && !context.originModulePath.includes(`${path.sep}node_modules${path.sep}`)) {
+    return { type: "sourceFile", filePath: path.resolve(__dirname, "lib/shim-web", `${webExport[1]}.ts`) };
+  }
   return context.resolveRequest(context, moduleName, platform);
 };
 

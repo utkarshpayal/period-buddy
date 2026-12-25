@@ -27,7 +27,6 @@ import {
   MediaButtons,
   MetaPill,
   PrivacyNote,
-  TONE_ROTATION,
   WellbeingCard,
   WellbeingEmpty,
 } from "../../components/wellbeing/WellbeingUI";
@@ -55,8 +54,8 @@ const BLOG_LIMIT = 6;
 
 // Saturated in both themes: the deck cards and the game carry white text.
 const DECK_GRADIENTS = {
-  spark: ["#D94C82", "#A8357A", "#6E2C70"],
-  positions: ["#8C6AD9", "#6346B8", "#3F3486"],
+  spark: ["#C2416F", "#98304F", "#5A1836"],
+  positions: ["#8E3A5E", "#6A2347", "#3D1027"],
 } as const;
 
 interface ResourceCategory {
@@ -241,7 +240,6 @@ export default function SexualWellbeing() {
     { cacheKey: `blogs:feed:tag=${BLOG_TAG}`, staleMs: 5 * 60_000, persist: true },
   );
 
-  const toneFor = (index: number) => tones[TONE_ROTATION[Math.max(0, index) % TONE_ROTATION.length]];
   const apiCategories = wellbeingData ? wellbeingData.resources.map(mapWellbeingResource) : [];
   const visibleCategories = apiCategories.length > 0 ? apiCategories : categories;
   // An empty deck from the server (or a failed load) falls back to the built-in
@@ -322,7 +320,6 @@ export default function SexualWellbeing() {
     },
   ];
   const openDeck = decks.find((d) => d.mode === activeGameMode);
-  const selectedIndex = selectedCategory ? visibleCategories.findIndex((c) => c.id === selectedCategory.id) : 0;
 
   const metaFor = (category: ResourceCategory) =>
     [
@@ -361,38 +358,18 @@ export default function SexualWellbeing() {
 
           {/* Hero */}
           <GradientCard colors={getHeroGradient(colors, isDark)} style={{ padding: 22, gap: 12 }}>
-            <Icon set="ion" name="heart" size={170} color="#fff" style={{ position: "absolute", right: -36, bottom: -52, opacity: 0.1 }} />
-            <Text style={{ color: "#fff", opacity: 0.85, fontSize: 12, fontWeight: "800", letterSpacing: 1.3, textTransform: "uppercase", fontFamily: fonts.body }}>
-              Sexual wellbeing
-            </Text>
             <Text maxFontSizeMultiplier={1.25} style={{ color: "#fff", fontSize: compact ? 23 : 26, lineHeight: compact ? 29 : 32, fontWeight: "800", letterSpacing: -0.6, fontFamily: fonts.heading }}>
               Intimacy, on your terms
             </Text>
             <Text maxFontSizeMultiplier={1.3} style={{ color: "#fff", opacity: 0.9, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>
               Games for two, honest articles and clear guides on consent, protection and comfort.
             </Text>
-            <View className="flex-row flex-wrap" style={{ gap: 8, marginTop: 2 }}>
-              {[
-                { icon: "lock-closed", label: "Private" },
-                { icon: "heart", label: "No judgement" },
-                { icon: "people", label: "Games for two" },
-              ].map((chip) => (
-                <View
-                  key={chip.label}
-                  className="flex-row items-center"
-                  style={{ gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)", borderWidth: 1, borderColor: "rgba(255,255,255,0.3)" }}
-                >
-                  <Icon set="ion" name={chip.icon as never} size={12} color="#fff" />
-                  <Text maxFontSizeMultiplier={1.3} style={{ color: "#fff", fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body }}>{chip.label}</Text>
-                </View>
-              ))}
-            </View>
           </GradientCard>
 
           {/* Games first: the couples decks (18+ only) */}
           <SectionHeader title="Play together" subtitle="Card games for couples · 18+" style={{ marginTop: 30 }} />
           {!canSeeAdultDecks ? (
-            <GradientCard colors={["#6E5A8C", "#4B3F6B"]} glow={false} style={{ padding: 18 }}>
+            <GradientCard colors={getHeroGradient(colors, isDark)} glow={false} style={{ padding: 18 }}>
               <View className="flex-row items-center" style={{ gap: 14 }}>
                 <View style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.18)" }}>
                   <Icon set="ion" name="lock-closed" size={20} color="#fff" />
@@ -409,8 +386,8 @@ export default function SexualWellbeing() {
             </GradientCard>
           ) : loadingWellbeing ? (
             <View style={{ flexDirection: compact ? "column" : "row", gap: 12 }}>
-              <SkeletonBlock width={compact ? "100%" : "48%"} height={compact ? 112 : 210} radius={26} />
-              <SkeletonBlock width={compact ? "100%" : "48%"} height={compact ? 112 : 210} radius={26} />
+              <SkeletonBlock width={compact ? "100%" : "48%"} height={compact ? 112 : 210} radius={24} />
+              <SkeletonBlock width={compact ? "100%" : "48%"} height={compact ? 112 : 210} radius={24} />
             </View>
           ) : (
             <View style={{ flexDirection: compact ? "column" : "row", gap: 12 }}>
@@ -455,7 +432,7 @@ export default function SexualWellbeing() {
                   </Text>
                 );
                 const description = (
-                  <Text numberOfLines={2} maxFontSizeMultiplier={1.25} style={{ color: "#fff", opacity: 0.85, fontSize: 13, lineHeight: 18, fontFamily: fonts.body, marginTop: 4 }}>
+                  <Text numberOfLines={3} maxFontSizeMultiplier={1.25} style={{ color: "#fff", opacity: 0.85, fontSize: 13, lineHeight: 18, fontFamily: fonts.body, marginTop: 4 }}>
                     {deck.description}
                   </Text>
                 );
@@ -483,7 +460,7 @@ export default function SexualWellbeing() {
                     ) : (
                       // flex: 1 on both layers: the row stretches each pressable to the
                       // taller card, and the gradient fills it, so both decks match.
-                      <GradientCard colors={deck.gradient} radius={26} containerStyle={{ flex: 1 }} style={{ flex: 1, padding: 16, minHeight: 210 }}>
+                      <GradientCard colors={deck.gradient} radius={24} containerStyle={{ flex: 1 }} style={{ flex: 1, padding: 16, minHeight: 210 }}>
                         <View style={{ marginBottom: 14 }}>{fan}</View>
                         {titleText}
                         <View style={{ flexGrow: 1 }}>{description}</View>
@@ -539,7 +516,7 @@ export default function SexualWellbeing() {
                   first={index === 0}
                   icon={category.icon}
                   fallbackIcon="book-outline"
-                  tone={toneFor(index)}
+                  tone={tones.rose}
                   title={category.title}
                   summary={category.summary}
                   meta={metaFor(category)}
@@ -582,7 +559,7 @@ export default function SexualWellbeing() {
             <SafeAreaView edges={["top"]} className="flex-1" style={{ backgroundColor: colors.background }}>
               <DetailSheetHeader
                 icon={selectedCategory.icon}
-                tone={toneFor(selectedIndex)}
+                tone={tones.rose}
                 eyebrow="Guide"
                 title={selectedCategory.title}
                 onClose={handleCloseArticleModal}
@@ -599,7 +576,7 @@ export default function SexualWellbeing() {
 
                 <MediaButtons videoUrl={selectedCategory.videoUrl} audioUrl={selectedCategory.audioUrl} style={{ marginTop: 18 }} />
 
-                <DetailSection icon="bulb-outline" tone={tones.amber} title="What to know">
+                <DetailSection icon="bulb-outline" tone={tones.rose} title="What to know">
                   <KeyPointList points={selectedCategory.extendedGuide} />
                 </DetailSection>
 

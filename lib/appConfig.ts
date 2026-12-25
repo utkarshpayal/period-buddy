@@ -179,6 +179,7 @@ export type HomeSectionKey =
   | "quickActions"
   | "shortcuts"
   | "promo_middle"
+  | "careCta"
   | "insights"
   | "moreForYou";
 
@@ -251,7 +252,7 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
   { key: "symptomChecker", title: "Symptom Checker", description: "PCOS, thyroid & more", icon: "clipboard-outline", route: "/(app)/symptom-checker", placement: "care_hub", size: "small", colorKey: "info" },
   { key: "graphsReports", title: "Graphs & Reports", description: "Cycle history at a glance", icon: "bar-chart-outline", route: "/(app)/graphs-reports", placement: "care_hub", size: "small", colorKey: "gold" },
   { key: "documents", title: "Documents", description: "Reports, prescriptions & chat", icon: "document-text-outline", route: "/documents", placement: "care_hub", size: "small", colorKey: "primary" },
-  { key: "consultation", title: "Talk to a gynecologist", description: "Private consult, secure chat & video call", icon: "chatbubbles-outline", route: "/(app)/consultation", placement: "care_hub", size: "large", colorKey: "primary" },
+  { key: "consultation", title: "Talk to a gynaecologist", description: "Private video consult and chat", icon: "chatbubbles-outline", route: "/(app)/consultation", placement: "care_hub", size: "large", colorKey: "primary" },
   // Wellness & Support
   // ?new=1 always starts a fresh chat — qa.tsx redirects a bare push to the
   // chat-history list instead (see docs/fixes.md 2.3).
@@ -259,7 +260,8 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
   { key: "healthConcerns", title: "Health Concerns", description: "Irregularities & symptoms", icon: "medkit-outline", route: "/(app)/health-issues", placement: "wellness_hub", size: "large", colorKey: "warning" },
   { key: "hygiene", title: "Hygiene & Care", description: "Product guidance & comfort", icon: "water-outline", route: "/(app)/hygiene", placement: "wellness_hub", size: "small", colorKey: "accent" },
   { key: "sexualWellbeing", title: "Sexual Wellbeing", description: "Consent, intimacy & safety", icon: "heart-circle-outline", route: "/(app)/sexual-wellbeing", placement: "wellness_hub", size: "small", colorKey: "secondary" },
-  { key: "checkinCall", title: "Check-in Call", description: "Buddy calls you, hands-free", icon: "call-outline", route: "/(app)/checkin-call", placement: "wellness_hub", size: "small", colorKey: "sky" },
+  { key: "schemes", title: "Government schemes", description: "Health benefits you may get", icon: "ribbon-outline", route: "/(app)/government-schemes", placement: "wellness_hub", size: "small", colorKey: "gold" },
+  { key: "checkinCall", title: "Check-in Call", description: "Nura calls you, hands-free", icon: "call-outline", route: "/(app)/checkin-call", placement: "wellness_hub", size: "small", colorKey: "sky" },
   // Explore
   { key: "forest", title: "Forest", description: "Grow your wellness tree", icon: "leaf-outline", route: "/(app)/forest", placement: "explore_hub", size: "small", colorKey: "success" },
   { key: "blogs", title: "Articles", description: "Articles on cycle health", icon: "book-outline", route: "/(app)/blogs", placement: "explore_hub", size: "small", colorKey: "info" },
@@ -267,11 +269,14 @@ export const FEATURE_REGISTRY: FeatureDefinition[] = [
   { key: "partnerSync", title: "Partner Sync", description: "Share cycle info & chat", icon: "heart-half-outline", route: "/(app)/partner", placement: "explore_hub", size: "small", colorKey: "accent" },
   { key: "habits", title: "Habits", description: "Daily habit tracking", icon: "checkmark-circle-outline", route: "/(app)/habits", placement: "explore_hub", size: "small", colorKey: "warning" },
   { key: "buddyNomination", title: "Nominate Buddy", description: "Anonymous peer support", icon: "person-add-outline", route: "/(app)/buddy-nomination", placement: "explore_hub", size: "small", colorKey: "secondary" },
-  // Gen Z pack — Home's Shortcuts block by default
-  { key: "wrapped", title: "Cycle Wrapped", description: "Your month, story-style", icon: "albums-outline", route: "/(app)/wrapped", placement: "home", size: "small", colorKey: "rose" },
-  { key: "cycleEra", title: "Your Era", description: "Phase vibes & cycle syncing", icon: "planet-outline", route: "/(app)/era", placement: "home", size: "small", colorKey: "lavender" },
-  { key: "badges", title: "Streaks & Badges", description: "Collect them all", icon: "trophy-outline", route: "/(app)/badges", placement: "home", size: "small", colorKey: "gold" },
-  { key: "circles", title: "Bestie Circles", description: "Your squad, your vibes", icon: "people-circle-outline", route: "/(app)/circles", placement: "home", size: "small", colorKey: "mint" },
+  // Was a tab; now here (the Care tab took its place).
+  { key: "community", title: "Community", description: "Ask, share and get doctor answers", icon: "people-outline", route: "/(app)/(dashboard)/community", placement: "explore_hub", size: "large", colorKey: "accent" },
+  // Gen Z pack — Explore's "Just for fun" by default (off Home, which stays
+  // about your cycle; the CMS or Customize Home can still put them there).
+  { key: "wrapped", title: "Cycle Wrapped", description: "Your month, story-style", icon: "albums-outline", route: "/(app)/wrapped", placement: "explore_hub", size: "small", colorKey: "rose" },
+  { key: "cycleEra", title: "Your Era", description: "Your phase and tips for it", icon: "planet-outline", route: "/(app)/era", placement: "explore_hub", size: "small", colorKey: "lavender" },
+  { key: "badges", title: "Streaks & Badges", description: "Collect them all", icon: "trophy-outline", route: "/(app)/badges", placement: "explore_hub", size: "small", colorKey: "gold" },
+  { key: "circles", title: "Bestie Circles", description: "Share with close friends", icon: "people-circle-outline", route: "/(app)/circles", placement: "explore_hub", size: "small", colorKey: "mint" },
 ];
 
 const REGISTRY_BY_KEY = new Map(FEATURE_REGISTRY.map((f) => [f.key, f]));
@@ -280,8 +285,12 @@ export const EVERYONE: Audience = { segment: "all", platforms: [], minAppVersion
 
 const shownAlways = { visible: true, text: null, startAt: null, endAt: null } as const;
 
+// The cycle card first (it answers "where am I today?"), then this week and
+// one-tap logging, then a way to a doctor. Stats come last and are hidden by
+// each person's default layout (lib/homeLayout.ts DEFAULT_HOME_LAYOUT), not
+// here, so anyone can still turn them on in Customize Home.
 export const DEFAULT_HOME_SECTIONS: HomeSection[] = (
-  ["statPills", "weekStrip", "promo_top", "phaseHero", "quickActions", "promo_middle", "insights", "moreForYou", "shortcuts"] as HomeSectionKey[]
+  ["phaseHero", "weekStrip", "quickActions", "promo_top", "careCta", "insights", "moreForYou", "promo_middle", "shortcuts", "statPills"] as HomeSectionKey[]
 ).map((key) => ({ key, ...shownAlways, audience: EVERYONE }));
 
 
@@ -894,39 +903,4 @@ export function gateState(settings: AppSettings, viewer: Viewer, dismissedUpdate
     return { ...base, required: false, dismissible, version: u.latestVersion, promptKey };
   }
   return { kind: "none" };
-}
-
-/**
- * Group a hub's tiles for rendering: consecutive small tiles share a
- * two-column grid, a large tile gets its own full-width row.
- */
-export function groupTiles<T extends { size: FeatureSize }>(features: T[]): (T | T[])[] {
-  const blocks: (T | T[])[] = [];
-  for (const f of features) {
-    const last = blocks[blocks.length - 1];
-    if (f.size === "small" && Array.isArray(last)) last.push(f);
-    else blocks.push(f.size === "small" ? [f] : f);
-  }
-  return blocks;
-}
-
-/**
- * Subtitle for a hub's entry card on Home. While the hub holds exactly its
- * default features the hand-written `fallback` stays; once the CMS moves
- * tiles around it's built from the real titles, so the card never
- * advertises a feature that now lives somewhere else.
- */
-export function describeHub(
-  config: AppConfig,
-  placement: HubPlacement,
-  fallback: string,
-  viewer: Viewer = ANY_VIEWER
-): string {
-  const visible = hubTilesFor(config, placement, viewer);
-  const defaults = FEATURE_REGISTRY.filter((f) => f.placement === placement).map((f) => f.key);
-  const same = visible.length === defaults.length && visible.every((f) => defaults.includes(f.key));
-  if (same) return fallback;
-  const titles = visible.slice(0, 3).map((f) => f.title);
-  if (titles.length === 0) return fallback;
-  return visible.length > 3 ? `${titles.join(", ")} & more` : titles.length > 1 ? `${titles.slice(0, -1).join(", ")} & ${titles[titles.length - 1]}` : titles[0];
 }

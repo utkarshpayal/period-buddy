@@ -39,7 +39,7 @@ export const BookingCard = memo(function BookingCard({
   const video = videoJoinState(session, clock);
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", ...getShadow(colors, isDark) }}>
       <TouchableOpacity
         onPress={() => onOpenChat(session)}
         activeOpacity={0.9}
@@ -61,7 +61,7 @@ export const BookingCard = memo(function BookingCard({
             {name}
           </Text>
           <Text numberOfLines={1} style={{ fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
-            {doc?.specialty ?? "Gynecologist"}
+            {doc?.specialty ?? "Gynaecologist"}
           </Text>
         </View>
         <View className="self-start rounded-full" style={{ backgroundColor: pill.bg, paddingHorizontal: 10, paddingVertical: 4 }}>

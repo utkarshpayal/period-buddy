@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAttachmentComposer } from "../../hooks/useAttachmentComposer";
+import { useCommunityIdentity } from "../../hooks/useCommunityIdentity";
 import { alert } from "../../lib/alert";
 import {
   communityApi,
@@ -31,7 +32,8 @@ import {
   POLL_MIN_OPTIONS,
   type Post,
 } from "./types";
-import { AppLockCover } from "../AppLockScreen";
+import { AppModalHost } from "../modals/AppModalHost";
+import { PostingAs } from "./PostingAs";
 import { Icon } from "../Icon";
 import { Button } from "../Button";
 import { Chip } from "../Chip";
@@ -56,7 +58,10 @@ export function ComposePostSheet({
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const attachment = useAttachmentComposer();
+  const { anonymousMode } = useCommunityIdentity();
   const [newPostContent, setNewPostContent] = useState("");
+  // This post only; anonymous mode on the profile hides the name anyway.
+  const [anonymous, setAnonymous] = useState(false);
   const [newPostCategory, setNewPostCategory] = useState<string | null>(null);
   // Custom tags typed into the composer ("+ Add tag"), next to the presets.
   const [newPostTags, setNewPostTags] = useState<string[]>([]);
@@ -72,6 +77,7 @@ export function ComposePostSheet({
 
   function resetDraft() {
     setNewPostContent("");
+    setAnonymous(false);
     setNewPostCategory(null);
     setNewPostTags([]);
     setTagDraft("");
@@ -127,7 +133,7 @@ export function ComposePostSheet({
       created = mapCommunityPost(
         await communityApi.createPost({
           content: newPostContent.trim(),
-          isAnonymous: true,
+          isAnonymous: anonymous || anonymousMode,
           category: newPostCategory ?? undefined,
           tags: tagsPayload.length ? tagsPayload : undefined,
           attachments,
@@ -237,23 +243,19 @@ export function ComposePostSheet({
               className="text-[17px] font-bold"
               style={{ color: colors.foreground, fontFamily: fonts.heading }}
             >
-              New Thread
+              New post
             </Text>
             <Button label="Post" size="sm" onPress={publish} loading={isPublishing} />
           </View>
 
-          <View className="flex-row gap-4">
-            <View
-              className="w-10 h-10 rounded-full items-center justify-center"
-              style={{ backgroundColor: colors.primaryLight }}
-            >
-              <Icon set="feather" name="edit-3" size={18} color={colors.primary} />
-            </View>
+          <PostingAs anonymous={anonymous} onChange={setAnonymous} size={36} />
+
+          <View className="flex-row mt-4">
             <TextInput
               multiline
               autoFocus
               accessibilityLabel="Post text"
-              placeholder="What's on your mind? Share your cycle update anonymously..."
+              placeholder="What's on your mind?"
               placeholderTextColor={colors.mutedText}
               value={newPostContent}
               onChangeText={setNewPostContent}
@@ -263,7 +265,7 @@ export function ComposePostSheet({
             />
           </View>
 
-          <View className="mt-4 ml-14 flex-row flex-wrap gap-2">
+          <View className="mt-4 flex-row flex-wrap gap-2">
             {COMMUNITY_CATEGORIES.map((category) => {
               const isActive = newPostCategory === category;
               return (
@@ -289,7 +291,7 @@ export function ComposePostSheet({
               >
                 <Text
                   className="text-xs font-bold"
-                  style={{ color: colors.primary, fontFamily: fonts.body }}
+                  style={{ color: colors.primaryDark, fontFamily: fonts.body }}
                 >
                   #{tag}
                 </Text>
@@ -358,7 +360,7 @@ export function ComposePostSheet({
 
           {attachment.pending && (
             <View
-              className="mt-4 ml-14 flex-row items-center gap-3 rounded-2xl px-4 py-3"
+              className="mt-4 flex-row items-center gap-3 rounded-2xl px-4 py-3"
               style={{ backgroundColor: colors.surfaceSoft }}
             >
               <Icon set="ion"
@@ -390,7 +392,7 @@ export function ComposePostSheet({
 
           {pollOptions !== null && (
             <View
-              className="mt-4 ml-14 rounded-2xl border p-4"
+              className="mt-4 rounded-2xl border p-4"
               style={{ borderColor: colors.border, backgroundColor: colors.surfaceSoft }}
             >
               <View className="flex-row items-center justify-between mb-3">
@@ -448,7 +450,7 @@ export function ComposePostSheet({
                   <Icon set="ion" name="add-circle-outline" size={18} color={colors.primary} />
                   <Text
                     className="text-xs font-bold"
-                    style={{ color: colors.primary, fontFamily: fonts.body }}
+                    style={{ color: colors.primaryDark, fontFamily: fonts.body }}
                   >
                     Add option
                   </Text>
@@ -476,7 +478,7 @@ export function ComposePostSheet({
           )}
 
           <View
-            className="mt-4 ml-14 flex-row items-center gap-5 pt-3"
+            className="mt-4 flex-row items-center gap-5 pt-3"
             style={{ borderTopWidth: 1, borderTopColor: colors.border }}
           >
             <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a photo" onPress={attachment.pickImage}>
@@ -502,7 +504,7 @@ export function ComposePostSheet({
           </View>
         </View>
       </KeyboardAvoidingView>
-      <AppLockCover />
+      {visible ? <AppModalHost inline /> : null}
     </Modal>
   );
 }

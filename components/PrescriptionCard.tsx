@@ -67,7 +67,7 @@ export function PrescriptionCard({ consultation, doctorName }: { consultation: C
               <View key={i} className="flex-row gap-2">
                 <Icon set="feather" name="check-circle" size={14} color={colors.primary} style={{ marginTop: 2 }} />
                 <View className="flex-1">
-                  <Text className="text-sm font-bold" style={{ color: colors.foreground, fontFamily: fonts.body }}>
+                  <Text userText className="text-sm font-bold" style={{ color: colors.foreground, fontFamily: fonts.body }}>
                     {m.name}
                   </Text>
                   <Text className="text-xs" style={{ color: colors.mutedText, fontFamily: fonts.body }}>

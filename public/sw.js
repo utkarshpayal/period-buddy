@@ -3,8 +3,9 @@
 // Caches only the app shell and static build files so the app installs and
 // opens offline. It never caches API responses or anything cross-origin:
 // health data stays on the server and in the app's own storage. Bump
-// CACHE_VERSION to drop old caches after a change to this file.
-const CACHE_VERSION = "v2";
+// CACHE_VERSION to drop old caches after a change to this file or
+// to public/icons/.
+const CACHE_VERSION = "v3";
 const SHELL_CACHE = `nura-shell-${CACHE_VERSION}`;
 const STATIC_CACHE = `nura-static-${CACHE_VERSION}`;
 

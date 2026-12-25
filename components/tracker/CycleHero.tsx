@@ -1,3 +1,4 @@
+import { AnimatedText } from "../TranslatedText";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useEffect, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -127,7 +128,7 @@ export function CycleHero({ pulseKey, children, ...ring }: RingProps & { pulseKe
   // Same phase colours as the ring's arc.
   const tint = {
     period: colors.primary,
-    follicular: colors.accentText,
+    follicular: colors.coral,
     ovulation: colors.secondary,
     luteal: colors.warning,
   }[phase];
@@ -137,13 +138,13 @@ export function CycleHero({ pulseKey, children, ...ring }: RingProps & { pulseKe
 
   return (
     <View style={{ alignItems: "center", paddingTop: 14 }}>
-      <Animated.Text
+      <AnimatedText
         key={`${shown.cycleDay}/${shown.activeCycleLength}`}
         entering={FadeIn.duration(300)}
-        style={{ color: colors.mutedText, fontSize: 12, lineHeight: 16, fontWeight: "700", letterSpacing: 1.1, textTransform: "uppercase", fontFamily: fonts.body }}
+        style={{ color: colors.mutedText, fontSize: 14, lineHeight: 20, fontWeight: "500", fontFamily: fonts.body }}
       >
-        {`Today · Cycle day ${shown.cycleDay} of ${shown.activeCycleLength}`}
-      </Animated.Text>
+        {`Cycle day ${shown.cycleDay} of ${shown.activeCycleLength}`}
+      </AnimatedText>
 
       <Pressable
         onPressIn={() => {

@@ -30,6 +30,7 @@ import { useSecureScreen } from "../lib/screenPrivacy";
 import { useTheme } from "./theme";
 import { AppLockCover } from "./AppLockScreen";
 import { Icon } from "./Icon";
+import { endVoiceAssistant } from "../lib/voiceSession";
 
 type Props = {
   /** Identifies the call (consultation id, buddy pairing): a new id is a new call. */
@@ -126,6 +127,9 @@ function CallModal({ callKey, peerName, fetchJoin, onAttendance, endedMessage, c
   });
 
   // Permissions, then a fresh token. Re-runs on Retry/Rejoin.
+  // Nura must not listen in on a call.
+  useEffect(() => endVoiceAssistant(), []);
+
   useEffect(() => {
     let cancelled = false;
     leavingRef.current = false;

@@ -1,5 +1,8 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import {
+  Minimize2,
+  Undo2,
+  Keyboard,
   Activity,
   AlarmClock,
   Apple,
@@ -318,6 +321,9 @@ const LUCIDE: Record<string, LucideIcon> = {
   "checkbox-marked": SquareCheck,
   "checkbox-outline": SquareCheck,
   "checkmark": Check,
+  "keypad-outline": Keyboard,
+  "contract-outline": Minimize2,
+  "arrow-undo-outline": Undo2,
   "checkmark-circle": CircleCheck,
   "checkmark-circle-outline": CircleCheck,
   "checkmark-done-outline": CheckCheck,
@@ -454,6 +460,7 @@ const LUCIDE: Record<string, LucideIcon> = {
   "lock-open-outline": LockOpen,
   "lock-outline": Lock,
   "log-out": LogOut,
+  "log-out-outline": LogOut,
   "login": LogIn,
   "mail-outline": Mail,
   "medal-outline": Medal,

@@ -1,3 +1,4 @@
+import { WeekdayLetter } from "../TranslatedText";
 import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
@@ -5,31 +6,44 @@ import Pressable from "../PressableFeedback";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { getDateKey } from "../../lib/format";
 import { addDays, parseDateKey } from "../../lib/onboarding";
+import { useContentWidth } from "../../lib/layout";
 import { useTheme } from "../theme";
 import { Button } from "../Button";
 import { Icon } from "../Icon";
+import { CycleWheel } from "../CycleWheel";
+import { motion } from "../motion";
 import { getShadow } from "../ui-tokens";
 
 // Building blocks for components/onboarding/OnboardingFlow.tsx. Kept
 // presentational: every value comes in through props.
 
-/** Thin progress bar that eases between steps instead of jumping. */
-export function ProgressBar({ progress }: { progress: number }) {
-  const { colors } = useTheme();
-  const width = useSharedValue(progress);
-
-  useEffect(() => {
-    width.value = withTiming(progress, { duration: 320 });
-  }, [progress, width]);
-
-  const fillStyle = useAnimatedStyle(() => ({ width: `${Math.max(0.04, width.value) * 100}%` }));
-
+/** One bar per question, like the welcome screen; each fills as its question is reached. */
+export function ProgressBar({ step, total }: { /** 0-based. */ step: number; total: number }) {
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}
-      style={{ flex: 1, height: 5, borderRadius: 999, backgroundColor: colors.track, overflow: "hidden" }}
+      accessibilityValue={{ min: 1, max: total, now: Math.min(total, step + 1) }}
+      style={{ flex: 1, flexDirection: "row", gap: 5 }}
     >
+      {Array.from({ length: total }, (_, index) => (
+        <ProgressSegment key={index} filled={index <= step} />
+      ))}
+    </View>
+  );
+}
+
+function ProgressSegment({ filled }: { filled: boolean }) {
+  const { colors } = useTheme();
+  const fill = useSharedValue(filled ? 1 : 0);
+
+  useEffect(() => {
+    fill.value = withTiming(filled ? 1 : 0, { duration: motion.duration.slow });
+  }, [filled, fill]);
+
+  const fillStyle = useAnimatedStyle(() => ({ width: `${fill.value * 100}%` }));
+
+  return (
+    <View style={{ flex: 1, height: 4, borderRadius: 999, backgroundColor: colors.track, overflow: "hidden" }}>
       <Animated.View style={[{ height: "100%", borderRadius: 999, backgroundColor: colors.primary }, fillStyle]} />
     </View>
   );
@@ -166,11 +180,14 @@ type NumberStepperProps = {
   unit: string;
   onChange: (value: number) => void;
   quickPicks?: number[];
+  /** The cycle drawn round the number. */
+  wheel: { days: number; periodDays: number };
 };
 
-/** Big number with − / + buttons, plus optional one-tap common values. */
-export function NumberStepper({ value, min, max, unit, onChange, quickPicks }: NumberStepperProps) {
-  const { colors, fonts } = useTheme();
+/** Big number inside its own cycle wheel, − / + either side, plus one-tap common values. */
+export function NumberStepper({ value, min, max, unit, onChange, quickPicks, wheel }: NumberStepperProps) {
+  const { colors, fonts, isDark } = useTheme();
+  const wheelSize = Math.min(220, useContentWidth() - 48 - 2 * 52 - 2 * 12);
 
   const roundButton = (icon: "remove" | "add", disabled: boolean, next: number) => (
     <Pressable
@@ -180,14 +197,13 @@ export function NumberStepper({ value, min, max, unit, onChange, quickPicks }: N
       onPress={() => onChange(next)}
       hitSlop={6}
       style={({ pressed }) => ({
-        width: 56,
-        height: 56,
-        borderRadius: 28,
+        width: 52,
+        height: 52,
+        borderRadius: 26,
         alignItems: "center",
         justifyContent: "center",
         backgroundColor: colors.surface,
-        borderWidth: 1.5,
-        borderColor: colors.border,
+        ...getShadow(colors, isDark),
         opacity: disabled ? 0.35 : pressed ? 0.7 : 1,
       })}
     >
@@ -197,7 +213,7 @@ export function NumberStepper({ value, min, max, unit, onChange, quickPicks }: N
 
   return (
     <View style={{ alignItems: "center" }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 28 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         {roundButton("remove", value <= min, Math.max(min, value - 1))}
         <View
           accessible
@@ -208,12 +224,13 @@ export function NumberStepper({ value, min, max, unit, onChange, quickPicks }: N
             if (event.nativeEvent.actionName === "increment") onChange(Math.min(max, value + 1));
             if (event.nativeEvent.actionName === "decrement") onChange(Math.max(min, value - 1));
           }}
-          style={{ alignItems: "center", minWidth: 96 }}
         >
-          <Text style={{ color: colors.foreground, fontSize: 64, lineHeight: 72, fontWeight: "800", fontFamily: fonts.heading }}>
+          <CycleWheel days={wheel.days} periodDays={wheel.periodDays} size={wheelSize}>
+          <Text style={{ color: colors.foreground, fontSize: 60, lineHeight: 68, letterSpacing: -2, fontWeight: "800", fontFamily: fonts.heading }}>
             {value}
           </Text>
           <Text style={{ color: colors.mutedText, fontSize: 14, fontWeight: "700", fontFamily: fonts.body }}>{unit}</Text>
+          </CycleWheel>
         </View>
         {roundButton("add", value >= max, Math.min(max, value + 1))}
       </View>
@@ -246,7 +263,7 @@ type MonthCalendarProps = {
  * shaded so the user sees their period, not just a dot.
  */
 export function MonthCalendar({ selectedKey, onSelect, highlightLength, minDate, maxDate }: MonthCalendarProps) {
-  const { colors, fonts } = useTheme();
+  const { colors, fonts, isDark } = useTheme();
   const initialMonth = selectedKey ? parseDateKey(selectedKey) : maxDate;
   const [month, setMonth] = useState(new Date(initialMonth.getFullYear(), initialMonth.getMonth(), 1));
 
@@ -296,7 +313,7 @@ export function MonthCalendar({ selectedKey, onSelect, highlightLength, minDate,
   );
 
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: 22, borderCurve: "continuous", padding: 14, borderWidth: 1, borderColor: colors.border }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: 24, borderCurve: "continuous", padding: 14, ...getShadow(colors, isDark) }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
         {navButton(-1, canGoBack)}
         <Text style={{ color: colors.foreground, fontSize: 15, fontWeight: "800", fontFamily: fonts.heading }}>{monthLabel}</Text>
@@ -309,7 +326,7 @@ export function MonthCalendar({ selectedKey, onSelect, highlightLength, minDate,
             key={`${label}-${index}`}
             style={{ flex: 1, textAlign: "center", color: colors.mutedText, fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body, paddingVertical: 6 }}
           >
-            {label}
+            <WeekdayLetter index={index} />
           </Text>
         ))}
       </View>

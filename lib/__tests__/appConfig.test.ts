@@ -3,9 +3,7 @@ import assert from "node:assert/strict";
 import {
   DEFAULT_APP_CONFIG,
   bannersFor,
-  describeHub,
   featuresFor,
-  groupTiles,
   parseAppConfig,
   featureForRoute,
   gateState,
@@ -33,12 +31,8 @@ test("garbage in, defaults out", () => {
 test("defaults reproduce the original hubs", () => {
   const c = parseAppConfig({});
   assert.deepEqual(featuresFor(c, "wellness_hub").map((f) => f.key), [
-    "nuraAi", "healthConcerns", "hygiene", "sexualWellbeing", "checkinCall",
+    "nuraAi", "healthConcerns", "hygiene", "sexualWellbeing", "schemes", "checkinCall",
   ]);
-  const blocks = groupTiles(featuresFor(c, "wellness_hub"));
-  // two large rows, then one grid of three small tiles
-  assert.equal(blocks.length, 3);
-  assert.ok(Array.isArray(blocks[2]) && blocks[2].length === 3);
 });
 
 test("CMS overrides apply; unknown keys and bad values are ignored", () => {
@@ -154,13 +148,6 @@ test("banners: bad actions are neutralised, expired and dismissed ones drop out"
   assert.deepEqual(bannersFor(c, "home_top", new Set(["b"])).map((b) => b.id), ["a"]);
 });
 
-test("describeHub keeps the copy until the CMS moves tiles", () => {
-  assert.equal(describeHub(parseAppConfig({}), "explore_hub", "fallback"), "fallback");
-  const moved = parseAppConfig({ features: [{ key: "blogs", enabled: false, placement: "explore_hub", order: 0 }] });
-  assert.equal(describeHub(moved, "explore_hub", "fallback"), "Forest, Videos, Partner Sync & more");
-});
-
-
 const viewer = (over: Partial<{ signedIn: boolean; premium: boolean; platform: "android" | "ios" | "web"; appVersion: string }> = {}) => ({
   signedIn: true,
   premium: false,
@@ -199,8 +186,10 @@ test("link tiles join a hub in CMS order, and features can move to Home/Profile"
   assert.equal(explore.some((t) => t.key === "link:bad"), false);
   assert.equal(explore.some((t) => t.key === "blogs"), false);
   assert.deepEqual(hubTilesFor(c, "profile", viewer()).map((t) => t.key), ["blogs"]);
-  // Home only carries the Gen Z pack by default.
-  assert.deepEqual(hubTilesFor(c, "home", viewer()).map((t) => t.key), ["wrapped", "cycleEra", "badges", "circles"]);
+  // Home carries nothing by default: Home stays about the cycle; the Gen Z
+  // pack lives in Explore's "Just for fun".
+  assert.deepEqual(hubTilesFor(c, "home", viewer()).map((t) => t.key), []);
+  assert.ok(["wrapped", "cycleEra", "badges", "circles", "community"].every((k) => hubTilesFor(c, "explore_hub", viewer()).some((t) => t.key === k)));
 });
 
 test("isAppLink", () => {

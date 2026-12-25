@@ -86,7 +86,7 @@ export function PromoPopup() {
           ) : null}
           <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 22, paddingBottom: 20, paddingTop: banner.layout === "image" ? 16 : 0 }}>
             <Button label={tappable ? "Not now" : "Close"} variant="neutral" size="md" onPress={close} style={{ flex: 1 }} />
-            {tappable ? <Button label={banner.ctaLabel ?? "Open"} size="md" onPress={onPress} style={{ flex: 1.4 }} /> : null}
+            {tappable ? <Button label={banner.ctaLabel ?? "Take a look"} size="md" onPress={onPress} style={{ flex: 1.4 }} /> : null}
           </View>
           <TouchableOpacity
             onPress={close}

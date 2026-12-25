@@ -1,8 +1,10 @@
+import { AnimatedText, WeekdayLetter } from "../TranslatedText";
 import React, { useMemo, useRef } from "react";
 import { PanResponder, Text, TouchableOpacity, View } from "react-native";
 import Animated, { FadeInLeft, FadeInRight, ZoomIn, ZoomOut, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import { CalendarDayGrid, CalendarKeyButton, usePhasePalette, type Lookups } from "../CycleCalendar";
 import { motion } from "../motion";
+import { useContentWidth } from "../../lib/layout";
 import { useTheme } from "../theme";
 import { getShadow } from "../ui-tokens";
 import { MONTH_NAMES, WEEKDAY_LABELS, monthSlots, type DayStatus } from "../../lib/cycleCalendar";
@@ -47,6 +49,8 @@ export function MonthPager({
   onOpenCalendar: () => void;
 }) {
   const { colors, fonts, isDark } = useTheme();
+  // Small phones: "Dec 2026", so the title never collides with the arrows.
+  const compact = useContentWidth() < 360;
   const palette = usePhasePalette();
   const monthDate = useMemo(() => new Date(year, month, 1), [year, month]);
   const slots = useMemo(() => monthSlots(monthDate), [monthDate]);
@@ -119,7 +123,7 @@ export function MonthPager({
           className="flex-row items-center flex-1"
           style={{ gap: 5, minWidth: 0 }}
         >
-          <Animated.Text
+          <AnimatedText
             key={`${year}-${month}`}
             entering={titleEntering}
             numberOfLines={1}
@@ -127,9 +131,9 @@ export function MonthPager({
             minimumFontScale={0.85}
             style={{ flexShrink: 1, color: colors.foreground, fontSize: 17, lineHeight: 24, fontWeight: "700", fontFamily: fonts.heading }}
           >
-            {MONTH_NAMES[month]}
+            {compact ? MONTH_NAMES[month].slice(0, 3) : MONTH_NAMES[month]}
             <Text style={{ color: colors.mutedText, fontWeight: "400", fontFamily: fonts.heading }}>{` ${year}`}</Text>
-          </Animated.Text>
+          </AnimatedText>
           <Icon set="mci" name="calendar-month-outline" size={16} color={colors.mutedText} />
         </TouchableOpacity>
         <CalendarKeyButton />
@@ -172,7 +176,7 @@ export function MonthPager({
             className="text-center"
             style={{ width: `${100 / 7}%`, color: colors.mutedText, fontSize: 13.5, fontWeight: "700", fontFamily: fonts.body }}
           >
-            {day}
+            <WeekdayLetter index={index} />
           </Text>
         ))}
       </View>

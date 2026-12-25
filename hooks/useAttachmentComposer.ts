@@ -11,6 +11,7 @@ import type { PendingAttachment } from "../components/community/types";
 import { alert } from "../lib/alert";
 import { showPermissionModal } from "../lib/modal-host";
 import { requestPhotoLibraryAccess } from "../lib/photoAccess";
+import { endVoiceAssistant } from "../lib/voiceSession";
 
 /**
  * One attachment slot (photo, video or voice note) for a composer: the
@@ -100,6 +101,7 @@ export function useAttachmentComposer() {
       return;
     }
     try {
+      endVoiceAssistant();
       const { granted } = await requestRecordingPermissionsAsync();
       if (!granted) {
         showPermissionModal({

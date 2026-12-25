@@ -328,7 +328,7 @@ export default function CommunityScreen() {
 
   const shareCommunityPost = useCallback(
     async (post: Post) => {
-      await sharePost(`${post.author}: ${post.content}`, `community?postId=${post.id}`);
+      await sharePost(post.content, `community?postId=${post.id}`);
     },
     [sharePost],
   );
@@ -485,7 +485,7 @@ export default function CommunityScreen() {
             removeClippedSubviews={Platform.OS === "android"}
             showsVerticalScrollIndicator={false}
             style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{ flexGrow: 1, paddingBottom: 140 }}
+            contentContainerStyle={{ flexGrow: 1, paddingBottom: 200 }}
             onEndReached={() => {
               if (!feed.loadMoreFailed) void feed.loadMore();
             }}
@@ -528,7 +528,7 @@ export default function CommunityScreen() {
                   <EmptyState
                     compact
                     icon="chat-outline"
-                    title="No anonymous posts yet"
+                    title="No posts yet"
                     message="Start the first thread when you are ready to share."
                   />
                 )}

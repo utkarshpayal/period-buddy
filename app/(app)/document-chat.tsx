@@ -22,6 +22,7 @@ import { NuraAvatar } from "../../components/NuraAvatar";
 import { useTheme } from "../../components/theme";
 import { useSubscriptionAccess } from "../../hooks/useSubscriptionAccess";
 import { useVoiceChat } from "../../hooks/useVoiceChat";
+import { isUrgentQuestion } from "../../lib/urgentSafety";
 import { alert } from "../../lib/alert";
 import {
   documentApi,
@@ -153,7 +154,9 @@ export default function DocumentChatScreen() {
         result.assistantMessage,
       ]);
       // Only if voice mode is still on: End may have been tapped while this was in flight.
-      replyAloud(result.assistantMessage._id, text, result.assistantMessage.text);
+      // Document chat replies carry no urgent flag: check the question itself
+      // (the backend's own patterns, lib/urgentSafety.ts).
+      replyAloud(result.assistantMessage._id, text, result.assistantMessage.text, true, isUrgentQuestion(text));
     } catch (error) {
       if (!mountedRef.current) return;
       setMessages((prev) => prev.filter((m) => m._id !== optimisticId));
@@ -170,7 +173,7 @@ export default function DocumentChatScreen() {
         ]);
       } else if (isVoiceModeOn()) {
         // The overlay is a full-screen Modal: say it there instead of an alert behind it.
-        replyAloud(optimisticId, text, getFriendlyErrorMessage(error), false);
+        void replyAloud(optimisticId, text, getFriendlyErrorMessage(error), false);
       } else {
         alert("Message failed", getFriendlyErrorMessage(error));
       }
@@ -219,6 +222,8 @@ export default function DocumentChatScreen() {
         animate={historyCount !== null && position >= historyCount && (item.role === "assistant" || item._id.startsWith("pending_"))}
         playing={voice.playingId === item._id}
         preparing={voice.preparingId === item._id}
+        // An answer to an urgent question gets the call buttons.
+        urgent={item.role === "assistant" && previous?.role === "user" && isUrgentQuestion(previous.text)}
         markdownStyle={markdownStyle}
         onListen={voice.toggleListen}
       />
@@ -231,7 +236,7 @@ export default function DocumentChatScreen() {
       <SafeAreaView className="flex-1" style={{ backgroundColor: colors.background }}>
         <KeyboardAvoidingView
           behavior="padding"
-          className="flex-1"
+          style={{ flex: 1 }}
           keyboardVerticalOffset={8}
         >
           {/* Header */}

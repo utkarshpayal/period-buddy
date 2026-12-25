@@ -83,7 +83,7 @@ export default function SupportTicketScreen() {
               Nura support
             </Text>
           ) : null}
-          <Text selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>
+          <Text userText selectable style={{ color: colors.foreground, fontSize: 15, lineHeight: 22, fontFamily: fonts.body }}>
             {text}
           </Text>
         </View>
@@ -99,7 +99,7 @@ export default function SupportTicketScreen() {
 
       <LoadingErrorState loading={loading && !ticket} error={ticket ? null : error} offline={offline} onRetry={() => reload()}>
         {ticket ? (
-          <KeyboardAvoidingView className="flex-1" behavior="padding">
+          <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
             <ScrollView
               ref={scrollRef}
               className="flex-1"
