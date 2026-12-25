@@ -3,12 +3,15 @@ import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Platform } from "react-native";
 import { consultationApi, type PrescriptionDocument } from "./api";
+import { A4_PAGE } from "./printPage";
 
 /*
  * The doctor's prescription as a document a pharmacy accepts (letterhead,
  * registration number, ℞ table, signature). The backend renders the page
  * (GET /api/consultation/:id/prescription) so it matches what the doctor
- * prints. Here: view it (components/PrescriptionViewer.tsx), save it as a
+ * prints. Download hands over the server's own PDF (`pdfUrl`), because only that
+ * file carries the digital signature; one made on the phone is the fallback.
+ * Here: view it (components/PrescriptionViewer.tsx), save it as a
  * PDF, or print it. A saved PDF is health data, so its cached copy is
  * deleted later (lib/tempFiles.ts).
  */
@@ -27,18 +30,38 @@ function printInWebWindow(win: Window, doc: PrescriptionDocument) {
   setTimeout(() => win.print(), 200);
 }
 
+const freshTarget = (doc: PrescriptionDocument) => {
+  const target = new File(Paths.cache, doc.fileName);
+  if (target.exists) target.delete();
+  return target;
+};
+
+/** The server's signed PDF in the cache, or null when it can't be had. */
+async function downloadSignedPdf(doc: PrescriptionDocument): Promise<string | null> {
+  if (!doc.pdfUrl) return null;
+  try {
+    return (await File.downloadFileAsync(doc.pdfUrl, freshTarget(doc))).uri;
+  } catch {
+    return null;
+  }
+}
+
+/** A PDF made on the phone: same page and QR code, no digital signature. */
+async function makePdf(doc: PrescriptionDocument): Promise<string> {
+  const { uri } = await Print.printToFileAsync({ html: doc.html, base64: false, ...A4_PAGE });
+  // printToFileAsync picks a random name; give it one people recognise.
+  try {
+    const target = freshTarget(doc);
+    new File(uri).move(target);
+    return target.uri;
+  } catch {
+    return uri; // keep the generated name rather than fail the download
+  }
+}
+
 /** Native: a PDF named like `prescription-2026-10-08-dr-asha-rao.pdf` to the share sheet (Files, Drive, WhatsApp…). */
 async function sharePdf(doc: PrescriptionDocument) {
-  const { uri } = await Print.printToFileAsync({ html: doc.html, base64: false });
-  // printToFileAsync picks a random name; give it one people recognise.
-  const target = new File(Paths.cache, doc.fileName);
-  try {
-    if (target.exists) target.delete();
-    new File(uri).move(target);
-  } catch {
-    /* keep the generated name rather than fail the download */
-  }
-  const fileUri = target.exists ? target.uri : uri;
+  const fileUri = (await downloadSignedPdf(doc)) ?? (await makePdf(doc));
   if (!(await Sharing.isAvailableAsync())) {
     throw new Error("Saving files isn't available on this phone. Use Print instead, or show the prescription on screen.");
   }
@@ -50,13 +73,14 @@ async function sharePdf(doc: PrescriptionDocument) {
 }
 
 /**
- * Save or print a prescription. Pass the document if it's already loaded
- * (the viewer), else its consultation id. On web both open a print window,
- * which must be opened before any await or the browser blocks it.
+ * Save or print a prescription. Pass the document too if it's already loaded
+ * (the viewer). A download fetches it again, since its PDF link lasts only 10
+ * minutes. On web both open a tab (the PDF, or a print window), which must be
+ * opened before any await or the browser blocks it.
  */
 export async function prescriptionAction(
   action: "download" | "print",
-  source: { consultationId: string } | { doc: PrescriptionDocument },
+  source: { consultationId: string; doc?: PrescriptionDocument },
 ): Promise<void> {
   const webWindow = Platform.OS === "web" ? window.open("", "_blank") : null;
   if (Platform.OS === "web") {
@@ -66,14 +90,21 @@ export async function prescriptionAction(
 
   let doc: PrescriptionDocument;
   try {
-    doc = "doc" in source ? source.doc : await fetchPrescription(source.consultationId);
+    doc = source.doc && action === "print" ? source.doc : await fetchPrescription(source.consultationId);
   } catch (error) {
-    webWindow?.close();
-    throw error;
+    if (!source.doc) {
+      webWindow?.close();
+      throw error;
+    }
+    doc = { ...source.doc, pdfUrl: null };
   }
 
+  if (webWindow && action === "download" && doc.pdfUrl) {
+    webWindow.location.replace(doc.pdfUrl);
+    return;
+  }
   if (webWindow) return printInWebWindow(webWindow, doc);
-  if (action === "print") await Print.printAsync({ html: doc.html });
+  if (action === "print") await Print.printAsync({ html: doc.html, ...A4_PAGE });
   else await sharePdf(doc);
 }
 

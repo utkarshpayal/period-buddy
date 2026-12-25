@@ -57,7 +57,7 @@ export function PrescriptionViewer({
     if (!doc || busy) return;
     setBusy(action);
     try {
-      await prescriptionAction(action, { doc });
+      await prescriptionAction(action, { consultationId, doc });
     } catch (err) {
       alert(action === "print" ? "Couldn't print" : "Couldn't download", getFriendlyErrorMessage(err));
     } finally {

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildHealthReportHtml, daysInRange, glanceLines, reportId } from "../healthReportHtml";
-import type { HealthReportCycleStats } from "../api";
+import { buildHealthReportHtml, daysInRange, glanceLines, historyLines, reportId, weeklyAverages } from "../healthReportHtml";
+import type { HealthReportCycleStats, ReportCycleHistory } from "../api";
 
 const cycle: HealthReportCycleStats = {
   averages: { sleepHours: 6.84, waterIntake: 1820, stressLevel: 5.5 },
@@ -53,4 +53,40 @@ test("the report has the letterhead, patient, sections and escapes text", () => 
   assert.match(html, /Prescription from Dr\. Asha Rao/);
   assert.doesNotMatch(html, /AI-assisted/); // no analysis, no section
   assert.match(reportId(new Date(2026, 9, 21)), /^NURA-HR-20261021-[0-9A-Z]{5}$/);
+});
+
+const period = (startKey: string, days: number, cycleLength: number | null) => ({ startKey, endKey: startKey, days, heavyDays: 1, cycleLength, partial: false });
+const history: ReportCycleHistory = {
+  periods: [period("2026-07-25", 5, 29), period("2026-08-23", 9, 41), period("2026-10-03", 5, null)],
+  averageCycleLength: 35,
+  shortestCycle: 29,
+  longestCycle: 41,
+  averagePeriodDays: 6.3,
+  usualCycle: { min: 24, max: 38 },
+  usualPeriodMaxDays: 8,
+};
+
+test("cycle history is counted against the usual range, with no conclusion drawn", () => {
+  assert.deepEqual(historyLines(history), ["1 of 2 cycles fell outside the usual 24–38 days (41 days).", "1 period lasted longer than 8 days."]);
+  const steady = { ...history, periods: [period("2026-07-25", 5, 29), period("2026-08-23", 5, 30), period("2026-09-22", 5, null)] };
+  assert.deepEqual(historyLines(steady), ["All 2 cycles were within the usual 24–38 days."]);
+});
+
+test("cycle chart and bleeding calendar show when the backend sends them, and not otherwise", () => {
+  const input = { startKey: "2026-07-23", endKey: "2026-10-20", analysisHtml: null, documentCount: 0, documents: [] };
+  const old = buildHealthReportHtml({ ...input, cycle });
+  assert.doesNotMatch(old, /Cycle history|Bleeding calendar/);
+  const html = buildHealthReportHtml({
+    ...input,
+    cycle: { ...cycle, history, calendar: [{ dateKey: "2026-07-25", flow: "heavy", symptoms: ["Cramps"] }] },
+  });
+  assert.match(html, /Cycle history/);
+  assert.match(html, /Longer than usual range/);
+  assert.match(html, /<td class="heavy">H<i><\/i><\/td>/);
+  assert.equal(html.match(/class="month">[A-Z]/g)?.length, 4); // Jul, Aug, Sep, Oct
+});
+
+test("long daily series become weekly averages", () => {
+  const days = Array.from({ length: 14 }, (_, i) => ({ dateKey: `2026-07-${String(i + 1).padStart(2, "0")}`, value: i < 7 ? 6 : 8 }));
+  assert.deepEqual(weeklyAverages(days), [{ dateKey: "2026-07-01", value: 6 }, { dateKey: "2026-07-08", value: 8 }]);
 });
