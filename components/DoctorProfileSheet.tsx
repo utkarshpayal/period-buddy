@@ -8,6 +8,8 @@ import { useTheme } from "./theme";
 import { AppLockCover } from "./AppLockScreen";
 import { Icon } from "./Icon";
 import { Button } from "./Button";
+import { VerificationCard, VerifiedPill } from "./DoctorVerified";
+import { verificationFacts } from "../lib/doctorVerification";
 
 function doctorDisplayName(doctor: Doctor): string {
   return doctor.name || [doctor.firstName, doctor.lastName].filter(Boolean).join(" ") || "Clinical specialist";
@@ -114,7 +116,8 @@ export function DoctorProfileSheet({
             <Text className="text-sm font-semibold mt-1 text-center" style={{ color: colors.mutedText, fontFamily: fonts.body }}>
               {doctor.specialty}
             </Text>
-            <View className="flex-row items-center gap-3 mt-3">
+            <View className="flex-row flex-wrap items-center justify-center gap-3 mt-3">
+              <VerifiedPill doctor={doctor} />
               <View className="flex-row items-center gap-1 rounded-full px-3 py-1" style={{ backgroundColor: colors.surface }}>
                 <Icon set="feather" name="star" size={13} color={colors.primary} />
                 <Text className="text-xs font-bold" style={{ color: colors.foreground, fontFamily: fonts.body }}>
@@ -130,6 +133,8 @@ export function DoctorProfileSheet({
               ) : null}
             </View>
           </View>
+
+          <VerificationCard doctor={doctor} />
 
           {/* Quick facts */}
           {facts.length > 0 && (
@@ -161,7 +166,7 @@ export function DoctorProfileSheet({
             </View>
           ) : null}
 
-          {doctor.licenses?.length ? (
+          {doctor.licenses?.length && !verificationFacts(doctor) ? (
             <View className="mt-6">
               {sectionTitle("Registrations")}
               {list(doctor.licenses)}
