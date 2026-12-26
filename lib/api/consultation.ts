@@ -1,5 +1,17 @@
 import { apiRequest, toQuery } from "./client";
 
+/** An admin's check of the doctor's medical registration. */
+export type DoctorVerification = {
+  status: "unverified" | "verified";
+  /** nmc_register = matched on the NMC register; manual = checked by Nura's team. */
+  source?: "nmc_register" | "manual";
+  registrationNumber?: string;
+  councilName?: string;
+  registrationYear?: number;
+  qualifications?: string[];
+  verifiedAt?: string;
+};
+
 export type Doctor = {
   _id: string;
   /** @deprecated replaced by avatarUrl */
@@ -19,6 +31,8 @@ export type Doctor = {
   languages?: string[];
   lastName?: string;
   licenses?: string[];
+  /** Missing on an older backend: treat as not verified. */
+  verification?: DoctorVerification;
   name?: string;
   /** Fee in rupees; missing/0 means the doctor can't be booked yet. */
   pricePerSession?: number;

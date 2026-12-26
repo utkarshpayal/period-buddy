@@ -90,7 +90,7 @@ the shared `ApiError` shape (`kind`: `network`/`timeout`/`server`/
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | `/api/consultation/doctors?search=` | Browse/search doctors |
+| GET | `/api/consultation/doctors?search=` | Browse/search doctors (`verification` = the admin's registration check) |
 | GET | `/api/consultation/doctors/:id/availability` | A doctor's open slots |
 | POST | `/api/consultation/order` | Create a Cashfree order + pending booking |
 | POST | `/api/consultation/verify` | Verify payment, activate the booking |

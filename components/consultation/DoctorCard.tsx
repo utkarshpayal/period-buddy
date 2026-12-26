@@ -10,6 +10,7 @@ import { getShadow } from "../ui-tokens";
 import { Icon } from "../Icon";
 import { PressableScale } from "../PressableScale";
 import { Button } from "../Button";
+import { VerifiedPill } from "../DoctorVerified";
 
 /**
  * One doctor in the list. The profile tap area and the action button are
@@ -55,7 +56,7 @@ export const DoctorCard = memo(function DoctorCard({
       <PressableScale
         onPress={() => onOpenProfile(doctor)}
         accessibilityRole="button"
-        accessibilityLabel={`${name}, ${doctor.specialty}. ${meta}`}
+        accessibilityLabel={`${name}, ${doctor.specialty}. ${doctor.verification?.status === "verified" ? "Verified. " : ""}${meta}`}
         accessibilityHint="Opens this doctor's full profile"
         accessibilityState={{ selected }}
         style={{ flexDirection: "row", alignItems: "flex-start", gap: 14, padding: 16, paddingBottom: 14 }}
@@ -78,7 +79,7 @@ export const DoctorCard = memo(function DoctorCard({
           </Text>
           {doctor.licenses?.length ? (
             <View className="flex-row items-center" style={{ gap: 5, marginTop: 4 }}>
-              <Icon set="ion" name="shield-checkmark-outline" size={13} color={colors.success} />
+              <Icon set="ion" name="document-text-outline" size={13} color={colors.mutedText} />
               <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 13, color: colors.mutedText, fontFamily: fonts.body }}>
                 Reg. {doctor.licenses[0]}
               </Text>
@@ -86,6 +87,7 @@ export const DoctorCard = memo(function DoctorCard({
           ) : null}
           {/* Rating (or New) and experience as small pills, then languages. */}
           <View className="flex-row flex-wrap items-center" style={{ gap: 6, marginTop: 6 }}>
+            <VerifiedPill doctor={doctor} />
             {doctor.ratingCount ? (
               <View className="flex-row items-center rounded-full" style={{ gap: 3, backgroundColor: colors.warningLight, paddingHorizontal: 8, paddingVertical: 3 }}>
                 <Icon set="mci" name="star" size={12} color={colors.warning} />

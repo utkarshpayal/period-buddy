@@ -3607,5 +3607,15 @@
  "— no separate pattern to set up": "— अलग से कुछ सेट नहीं करना",
  "₹{{0}} off — now ₹{{1}}": "₹{{0}} की छूट, अब ₹{{1}}",
  "● {{0}} is linked": "● {{0}} जुड़े हैं",
- "✓ You're on the list": "✓ आपका नाम सूची में है"
+ "✓ You're on the list": "✓ आपका नाम सूची में है",
+  "Verified": "सत्यापित",
+  "Registration verified": "रजिस्ट्रेशन सत्यापित",
+  "Matched with the National Medical Commission register": "नेशनल मेडिकल कमीशन के रजिस्टर से मिलाया गया",
+  "Checked by the Nura team": "नुरा टीम ने जाँचा",
+  "Registration no.": "रजिस्ट्रेशन नंबर",
+  "Medical council": "मेडिकल काउंसिल",
+  "Registered since": "कब से रजिस्टर्ड",
+  "Qualifications": "योग्यताएँ",
+  "Checked on": "जाँच की तारीख",
+  "Look them up on the NMC register": "NMC रजिस्टर पर खुद देखें"
 }
